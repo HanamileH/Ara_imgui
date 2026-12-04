@@ -21,10 +21,15 @@ the loaded library before the first call; `native/abi_probe.cpp` reports the C++
 layout that the Python tests compare against.
 
 The headless part of the runtime already uses the new backend: `_raw.py`
-provides the context lifecycle, `ImGuiIO`/viewport/draw-data struct views and
-the frame/render entry points, and `_imgui.py` no longer imports
-`imgui_bundle`. The public `ara_imgui.imgui` module still runs the legacy
-binding until the value widgets are ported in the next slice.
+provides the context lifecycle, `ImGuiIO`/viewport/draw-data struct views, the
+frame/render entry points, the base window/widget layer (`begin`, `end`,
+`text`, `button`, `checkbox`, `separator`, layout helpers), the input widgets
+(`input_text*`, `input_int*`, `input_float*`, `input_double`) with UTF-8
+buffers and a resize-aware callback trampoline, and the slider/drag families
+(`slider_int*`, `slider_float*`, `slider_angle`, `v_slider_*`, `drag_int*`,
+`drag_float*`, range variants). `_imgui.py` no longer imports `imgui_bundle`.
+The public `ara_imgui.imgui` module still runs the legacy binding until the
+remaining value widgets are ported in the next slices.
 
 GLFW and the OpenGL3 backend are **not linked yet**. They are added in a later
 slice, together with the windowed `ara_run()` runner and the full ctypes
