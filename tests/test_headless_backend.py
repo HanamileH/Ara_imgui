@@ -134,3 +134,48 @@ def test_raw_exposes_the_public_flag_spellings(context):
     assert _raw.WindowFlags_.no_title_bar
     assert _raw.BackendFlags_.renderer_has_textures
     assert _raw.ImVec2(1, 2).x == 1.0
+
+
+def test_style_view_is_mutable(context):
+    style = _raw.get_style()
+    original = style.frame_rounding
+
+    style.frame_rounding = 7.0
+    assert _raw.get_style().frame_rounding == 7.0
+
+    style.frame_rounding = original
+    assert _raw.get_style().frame_rounding == original
+    assert len(style.colors) == 63
+
+
+def test_set_next_item_open_controls_a_tree_node(context):
+    _raw.get_io().display_size = (400, 300)
+    _raw.get_io().delta_time = 1 / 60
+
+    _raw.new_frame()
+    _raw.set_next_item_open(True)
+    assert _raw.tree_node("open node") is True
+    _raw.tree_pop()
+    _raw.render()
+
+    _raw.new_frame()
+    _raw.set_next_item_open(False)
+    assert _raw.tree_node("open node") is False
+    _raw.render()
+
+
+def test_public_modules_do_not_import_imgui_bundle():
+    package = Path(_raw.__file__).parent
+    for name in ("imgui.py", "app.py", "theme.py", "_runner.py", "_imgui.py"):
+        tree = ast.parse((package / name).read_text(encoding="utf-8"))
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                assert not any(
+                    alias.name.split(".")[0] == "imgui_bundle"
+                    for alias in node.names
+                ), name
+            elif isinstance(node, ast.ImportFrom):
+                assert not (
+                    node.module
+                    and node.module.split(".")[0] == "imgui_bundle"
+                ), name

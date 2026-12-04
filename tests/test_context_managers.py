@@ -5,8 +5,7 @@ verify that ``EndChild`` / ``EndTable`` / ``TreePop`` are called in a matching
 way -- a missed call trips an assertion on the following frame.
 """
 
-from imgui_bundle import imgui as raw_imgui
-
+from ara_imgui import _raw as raw_imgui
 from ara_imgui import imgui
 
 _context_ready = False

@@ -70,6 +70,7 @@ __all__ = [
     "ImDrawFlags_",
     "ImDrawListFlags_",
     "ImGuiIO",
+    "ImGuiStyle",
     "ImGuiViewport",
     "ImVec2",
     "ImVec4",
@@ -141,6 +142,7 @@ __all__ = [
     "get_frame_count",
     "get_io",
     "get_main_viewport",
+    "get_style",
     "get_version",
     "get_window_size",
     "input_double",
@@ -171,6 +173,7 @@ __all__ = [
     "same_line",
     "selectable",
     "separator",
+    "set_next_item_open",
     "set_next_window_pos",
     "set_next_window_size",
     "set_tooltip",
@@ -200,6 +203,7 @@ __all__ = [
 ImVec2 = _structs.ImVec2
 ImVec4 = _structs.ImVec4
 ImGuiIO = _structs.ImGuiIO
+ImGuiStyle = _structs.ImGuiStyle
 ImGuiViewport = _structs.ImGuiViewport
 ImDrawData = _structs.ImDrawData
 
@@ -315,6 +319,13 @@ def get_main_viewport() -> _StructView:
     """Return the main viewport as a mutable struct view."""
     return _StructView(
         _binding.ImGuiViewport, _binding.function("igGetMainViewport")()
+    )
+
+
+def get_style() -> _StructView:
+    """Return the current context's ``ImGuiStyle`` as a mutable view."""
+    return _StructView(
+        _structs.ImGuiStyle, _binding.function("igGetStyle")()
     )
 
 
@@ -1255,6 +1266,11 @@ def same_line(
     _binding.function("igSameLine")(
         float(offset_from_start_x), float(spacing)
     )
+
+
+def set_next_item_open(is_open: bool, cond: int = 0) -> None:
+    """Force the open state of the next tree node or collapsing header."""
+    _binding.function("igSetNextItemOpen")(bool(is_open), int(cond))
 
 
 def set_next_window_pos(

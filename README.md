@@ -1,9 +1,11 @@
 # Ara_imgui
 
-**Ara_imgui** is a lightweight and easy-to-use wrapper around [Imgui bundle](https://github.com/pthom/imgui_bundle).
-It provides a more convenient and compact API for creating applications with Dear ImGui, and fixes some
-interface shortcomings that make working with imgui bundle difficult.
-The main goal of this library is simplified and more consistent work with the existing framework, without discarding its capabilities and power.
+**Ara_imgui** is a lightweight and easy-to-use wrapper around
+[Dear ImGui](https://github.com/ocornut/imgui). It provides a more convenient
+and compact API for creating applications with Dear ImGui, and fixes some
+interface shortcomings that make working with it difficult. The native backend
+(GLFW + OpenGL3, docking build) ships inside the wheel, so the package has no
+Python dependencies.
 
 ## Features
 - Simple launch of an ImGui application with a single `run` function
@@ -20,7 +22,7 @@ The main goal of this library is simplified and more consistent work with the ex
 pip install ara_imgui
 ```
 
-> ⚠️ Make sure you have Python 3.7+ and OpenGL support.
+> ⚠️ Make sure you have Python 3.10+ and OpenGL support.
 
 ## Documentation
 
@@ -73,10 +75,10 @@ app.run(gui)
 Widgets that do not report a changed flag (buttons, tree nodes, layout helper elements)
 keep the usual ImGui return value.
 
-If you need the old familiar behavior, you can import `imgui` from `imgui_bundle`:
+If you need the untouched `(changed, value)` results, use the low-level backend
+through `imgui.raw`:
 ```python
-from ara_imgui import App
-from imgui_bundle import imgui
+from ara_imgui import App, imgui
 
 app = App("Widget example")
 
@@ -86,12 +88,12 @@ option = 0
 def gui():
     global name, option
 
-    changed, name = imgui.input_text("Name", name)
+    changed, name = imgui.raw.input_text("Name", name)
 
     if changed:
         print(f"Name changed to {name}")
 
-    _, option = imgui.combo("Option", option, ["One", "Two", "Three"])
+    _, option = imgui.raw.combo("Option", option, ["One", "Two", "Three"])
 
 app.run(gui)
 ```
@@ -183,8 +185,9 @@ Available groups: `backend`, `button`, `child`, `color_edit`, `combo`,
 `multi_select`, `popup`, `selectable`, `slider`, `tab_bar`, `tab_item`,
 `table`, `table_column`, `table_row`, `tree_node`, `viewport`, `window`.
 
-Each group is the same enum class as `*Flags_` in `imgui_bundle`, so the original
-spellings (`imgui.InputTextFlags_`) also continue to work.
+Each group has the same values as the corresponding `*Flags_` enum in Dear
+ImGui, and the original spellings (`imgui.InputTextFlags_`) also continue to
+work.
 You can still import flags from `imgui` if you wish.
 
 ### Context managers
@@ -257,7 +260,7 @@ app.run(gui)
 `themes.cherry`, etc. can be passed to `app.apply_theme()`. A plain
 string name also works: `app.apply_theme("dark")`.
 
-Available themes (list from `imgui_bundle`):
+Available themes (the palettes are ports of the `hello_imgui` themes):
 - `dark`
 - `light`
 - `classic`
@@ -276,9 +279,10 @@ Available themes (list from `imgui_bundle`):
 - `black_is_black`
 - `white_is_white`
 
-Some of them map to differently named internal `imgui_bundle` themes (for example,
-`themes.dark` uses `hello_imgui.ImGuiTheme_.imgui_colors_dark`). This is intentional
-to preserve backward compatibility with older versions of `Ara_imgui`.
+Some of them keep the older internal names (for example, `themes.dark` is the
+palette that used to be `hello_imgui.ImGuiTheme_.imgui_colors_dark`). This is
+intentional to preserve backward compatibility with older versions of
+`Ara_imgui`.
 
 ## Examples
 
@@ -293,9 +297,10 @@ See the [`examples/`](./examples) folder:
 
 ## Dependencies
 
-* `imgui_bundle`
-* `imgui`
-* `glfw`
+* None at runtime: the native library (Dear ImGui, GLFW, OpenGL3 loader)
+  is bundled in the wheel and talks to Python through `ctypes`.
+* The system must provide an OpenGL 3.3 driver; on Linux, the usual X11/Wayland
+  client libraries used by GLFW are also required.
 
 ## License
 

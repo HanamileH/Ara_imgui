@@ -145,6 +145,12 @@ ARA_API void* ara_create_context(void) {
             return nullptr;
         }
 
+        // ``ImGui::CreateContext`` leaves an existing context current, so a
+        // second call would silently keep operating on the first one. Make
+        // the newly created context current: ``create_context()`` is how the
+        // Python side selects the context it is about to drive.
+        ImGui::SetCurrentContext(context);
+
         // Headless tests and embedded runs must not write imgui.ini into the
         // current directory. The windowed runner installs its own settings.
         ImGui::GetIO().IniFilename = nullptr;

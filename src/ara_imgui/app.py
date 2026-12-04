@@ -1,11 +1,32 @@
-import os
+"""The public :class:`ara_imgui.App` window and frame loop."""
+
+from __future__ import annotations
+
 import sys
+from collections.abc import Callable
 from pathlib import Path
-from typing import Union
 
-from imgui_bundle import imgui, immapp, hello_imgui
+from . import _runner, imgui
+from .theme import Theme, _resolve, apply_theme
 
-from .theme import IMGUI_THEMES, Theme
+#: Fonts used by :meth:`App.load_font` when the caller does not name one.
+_DEFAULT_FONTS = {
+    "win32": "C:/Windows/Fonts/segoeui.ttf",
+    "darwin": "/System/Library/Fonts/SFNSDisplay.ttf",
+    "linux": "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+}
+
+
+def _default_font_path() -> Path:
+    """Return the platform's default UI font, or raise on unknown platforms."""
+    try:
+        path = _DEFAULT_FONTS[sys.platform]
+    except KeyError:
+        raise Exception(  # noqa: TRY002 - the public error type is unchanged
+            f"Unsupported platform {sys.platform}"
+        ) from None
+    return Path(path)
+
 
 class App:
     def __init__(
@@ -18,7 +39,7 @@ class App:
             font_size=18
         ):
         """Initialize the application.
-        
+
         Args:
             title (str): Window title.
             width (int): Window width.
@@ -38,45 +59,43 @@ class App:
 
         self.theme = theme
         self._update_theme = True
-   
-    
+
+
     def load_font(self, font_path=None, font_size=18):
         """
         Loads a font for the application.
 
         Args:
-            font_path (str, optional): The path to the font file. Defaults to None, which loads the default font.
+            font_path (str, optional): The path to the font file. ``None``
+                keeps the font already configured on the app, or falls back
+                to the platform's default UI font.
             font_size (int, optional): The size of the font. Defaults to 18.
         """
+        if font_path is None:
+            font_path = self.font_path
+        if font_path is None:
+            font_path = _default_font_path()
 
-        # If no font is specified, we use the default
-        if self.font_path is None:
-            if sys.platform == "win32":
-                font_path = Path("C:/Windows/Fonts/segoeui.ttf")
-            elif sys.platform == "darwin":
-                font_path = Path("/System/Library/Fonts/SFNSDisplay.ttf")
-            elif sys.platform == "linux":
-                font_path = Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")
-            else:
-                raise Exception(f"Unsupported platform {sys.platform}")
-        else:
-            font_path = Path(self.font_path)
-            
-        # Check if font file exists
-        if not os.path.exists(font_path):
-            raise Exception(f"Font file '{font_path}' does not exist")
+        path = Path(font_path)
+        if not path.exists():
+            # The old backend raised a plain Exception here as well; keep the
+            # error type stable for callers that already handle it.
+            raise Exception(  # noqa: TRY002
+                f"Font file '{path}' does not exist"
+            )
 
-        # Save font path and size
-        self.font_path = str(font_path)
+        # Save font path and size; the native runner loads the font when the
+        # window (and with it the ImGui font atlas) is created.
+        self.font_path = str(path)
         self.font_size = font_size
-    
+
 
     def load_default_font(self):
         """Loads the default imgui font for the application."""
         self.font_path = None
         self.font_size = 18
 
-    def apply_theme(self, theme: Union[Theme, str]):
+    def apply_theme(self, theme: Theme | str):
         """
         Applies a theme to the application.
 
@@ -89,79 +108,58 @@ class App:
             ValueError: If the theme name is not known.
             TypeError: If ``theme`` is neither a ``Theme`` nor a string.
         """
-
-        if isinstance(theme, Theme):
-            selected = theme
-        elif isinstance(theme, str):
-            try:
-                selected = Theme(theme)
-            except ValueError:
-                raise ValueError(f"Theme '{theme}' not found") from None
-        else:
-            raise TypeError(
-                f"Theme must be a Theme or str, not {type(theme).__name__}"
-            )
-
-        self.theme = selected
+        self.theme = _resolve(theme)
         self._update_theme = True
 
 
-    def run(self, render=None, update=None, terminate=None):
-        """Run main loop with dependency-resolved callbacks
-        
+    def run(
+        self,
+        render: Callable[[], None] | None = None,
+        update: Callable[[], None] | None = None,
+        terminate: Callable[[], None] | None = None,
+    ) -> None:
+        """Run the window loop with the given callbacks.
+
         Args:
-            render (function, optional): Render callback. Defaults to None.
-            update (function, optional): Update callback. Defaults to None.
-            terminate (function, optional): Terminate callback. Defaults to None.
+            render (function, optional): Draws the GUI. Called every frame
+                inside a full-size window.
+            update (function, optional): Runs before ``render`` every frame.
+            terminate (function, optional): Called once after the loop ends.
         """
-        
-        # Load font before launch
-        def _load_font():
-            # Load the font and set it as default
-            io = imgui.get_io()
-            io.fonts.clear()
-
-            if self.font_path is not None:
-                custom_font = io.fonts.add_font_from_file_ttf(self.font_path, self.font_size)
-                io.font_default = custom_font
-            else:
-                io.font_default = io.fonts.add_font_default()
-
-        # Custom rendering callback
-        def _render():
+        def _update():
             if self._update_theme:
-                hello_imgui.apply_theme(IMGUI_THEMES[self.theme])
+                apply_theme(self.theme)
                 self._update_theme = False
 
-            # Update callback
             if update is not None:
                 update()
 
-            # Render callback
+        def _render():
+            # The main window covers the whole viewport and cannot be moved or
+            # closed, matching the behaviour of the previous backend.
             viewport_size = imgui.get_main_viewport().size
             imgui.set_next_window_pos(imgui.ImVec2(0, 0))
-            imgui.set_next_window_size(imgui.ImVec2(viewport_size.x, viewport_size.y))
-
-            imgui.begin(
-                f"##Main window", 
-                flags=imgui.WindowFlags_.no_decoration |
-                imgui.WindowFlags_.no_move
+            imgui.set_next_window_size(
+                imgui.ImVec2(viewport_size.x, viewport_size.y)
             )
+            imgui.begin(
+                "##Main window",
+                flags=imgui.WindowFlags_.no_decoration
+                | imgui.WindowFlags_.no_move,
+            )
+            try:
+                if render is not None:
+                    render()
+            finally:
+                imgui.end()
 
-            if render is not None:
-                render()
-
-            imgui.end()
-
-        # Initialize the application
-        params = hello_imgui.RunnerParams()
-        params.app_window_params.window_geometry.size = (self.width, self.height)
-        params.callbacks.load_additional_fonts = _load_font
-        params.app_window_params.window_title = self.title
-        params.callbacks.show_gui = _render
-
-        if terminate is not None:
-            params.callbacks.before_exit = terminate
-
-        # Run the application
-        hello_imgui.run(params)
+        _runner.run(
+            title=self.title,
+            width=self.width,
+            height=self.height,
+            render=_render,
+            update=_update,
+            terminate=terminate,
+            font_path=self.font_path,
+            font_size=self.font_size,
+        )

@@ -10,9 +10,8 @@ import types
 import warnings
 from pathlib import Path
 
-from imgui_bundle import imgui as raw_imgui
-
 import ara_imgui
+from ara_imgui import _raw as raw_imgui
 from ara_imgui import imgui
 from ara_imgui._generated import functions as _functions
 from ara_imgui._imgui import (

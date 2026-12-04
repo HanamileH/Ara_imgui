@@ -6,10 +6,12 @@ readme = "README.md"
 authors = [{ name = "HanamileH", email = "hanamileh@gmail.com" }]
 license = "MIT"
 
-dependencies = [
-   "imgui_bundle>=1.92.0",
-]
-requires-python = ">=3.7"
+dependencies = []
+requires-python = ">=3.10"
+
+[project.optional-dependencies]
+# Development only: the differential tests compare against the old binding.
+dev = ["imgui_bundle>=1.92.0"]
 
 [project.urls]
 Homepage = "https://github.com/hanamileh/Ara_imgui"
