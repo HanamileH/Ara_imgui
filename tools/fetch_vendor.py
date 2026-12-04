@@ -48,6 +48,10 @@ _VERSION_PROBES = {
         Path("cimgui.h"),
         re.compile(r'based on imgui\.h file version "([^"]+)"'),
     ),
+    "glfw": (
+        Path("CMakeLists.txt"),
+        re.compile(r"project\(GLFW VERSION ([0-9]+\.[0-9]+)"),
+    ),
 }
 
 

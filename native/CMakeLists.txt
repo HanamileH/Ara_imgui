@@ -1,6 +1,16 @@
 cmake_minimum_required(VERSION 3.24)
 
-project(ara_imgui_native LANGUAGES CXX)
+project(ara_imgui_native LANGUAGES C CXX)
+
+# GLFW's Cocoa backend is written in Objective-C.
+if(APPLE)
+    enable_language(OBJC)
+endif()
+
+# Static CRT for every target, including the vendored GLFW library. Mixing
+# /MT (Ara_imgui) with GLFW's default /MD causes unresolved __imp_* symbols.
+set(CMAKE_MSVC_RUNTIME_LIBRARY
+    "MultiThreaded$<$<CONFIG:Debug>:Debug>" CACHE STRING "" FORCE)
 
 # ---------------------------------------------------------------------------
 # Paths
@@ -13,13 +23,28 @@ foreach(required_file
         "${ARA_VENDOR}/imgui/imgui.h"
         "${ARA_VENDOR}/imgui/imgui.cpp"
         "${ARA_VENDOR}/cimgui/cimgui.h"
-        "${ARA_VENDOR}/cimgui/cimgui.cpp")
+        "${ARA_VENDOR}/cimgui/cimgui.cpp"
+        "${ARA_VENDOR}/glfw/CMakeLists.txt")
     if(NOT EXISTS "${required_file}")
         message(FATAL_ERROR
             "Missing vendored dependency: ${required_file}\n"
             "See docs/BUILD_SETUP.md for the pinned versions and download URLs.")
     endif()
 endforeach()
+
+# ---------------------------------------------------------------------------
+# GLFW: static library, no examples/tests/docs. Only the window, input and
+# OpenGL context layer is linked into the wheel.
+# ---------------------------------------------------------------------------
+set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
+set(GLFW_LIBRARY_TYPE STATIC CACHE STRING "" FORCE)
+set(GLFW_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
+set(GLFW_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+set(GLFW_BUILD_DOCS OFF CACHE BOOL "" FORCE)
+set(GLFW_INSTALL OFF CACHE BOOL "" FORCE)
+add_subdirectory("${ARA_VENDOR}/glfw" "${CMAKE_BINARY_DIR}/glfw" EXCLUDE_FROM_ALL)
+
+find_package(OpenGL REQUIRED)
 
 # ---------------------------------------------------------------------------
 # Native library: Dear ImGui core + cimgui C API + Ara_imgui runner shim
@@ -32,9 +57,23 @@ add_library(ara_imgui SHARED
     "${ARA_VENDOR}/imgui/imgui_draw.cpp"
     "${ARA_VENDOR}/imgui/imgui_tables.cpp"
     "${ARA_VENDOR}/imgui/imgui_widgets.cpp"
+    "${ARA_VENDOR}/imgui/backends/imgui_impl_glfw.cpp"
+    "${ARA_VENDOR}/imgui/backends/imgui_impl_opengl3.cpp"
 )
 
 target_compile_features(ara_imgui PRIVATE cxx_std_17)
+
+target_link_libraries(ara_imgui PRIVATE glfw OpenGL::GL)
+
+# The wheel must not depend on MinGW runtime DLLs. MSVC static CRT is set
+# below; these flags do the same for the MinGW toolchain.
+if(MINGW)
+    target_link_options(ara_imgui PRIVATE
+        -static-libgcc
+        -static-libstdc++
+        -static
+    )
+endif()
 
 # ``-I ${ARA_VENDOR}`` resolves the includes that cimgui.cpp/cimgui.h perform
 # relative to their own directory ("./imgui/imgui.h",
@@ -45,7 +84,9 @@ target_include_directories(ara_imgui PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}"
     "${ARA_VENDOR}"
     "${ARA_VENDOR}/imgui"
+    "${ARA_VENDOR}/imgui/backends"
     "${ARA_VENDOR}/cimgui"
+    "${ARA_VENDOR}/glfw/include"
 )
 
 # Same option cimgui's own CMakeLists.txt uses. The public Ara_imgui surface

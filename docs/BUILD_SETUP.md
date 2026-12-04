@@ -35,9 +35,12 @@ containers with the legacy columns API. `_imgui.py` no longer imports
 binding until it and `App` are switched to the native backend in the next
 slices.
 
-GLFW and the OpenGL3 backend are **not linked yet**. They are added in a later
-slice, together with the windowed `ara_run()` runner and the full ctypes
-binding.
+GLFW 3.4 and the OpenGL3 backend are now linked into the native library. The
+shim exports `ara_run()`, which owns the window, the OpenGL context and the
+Dear ImGui context; `_runner.py` drives it from Python and propagates callback
+exceptions safely across the C boundary. Docking is enabled and multi-viewport
+is explicitly disabled. `App` does not use the runner yet: switching it over is
+the next slice, together with the public `imgui` module and the themes.
 
 ## Prerequisites
 
@@ -164,7 +167,7 @@ tracked. Each archive is checked against the SHA-256 stored in
 | --- | --- | --- | --- |
 | `vendor/imgui` | 1.92.9 docking | `b334d19b667958ed970000073644d911fae17e57` | MIT |
 | `vendor/cimgui` | 1.92.9 (`1.92.9dock`) | `cd61f1ae57a27b00c79af6ab0c12caf76fae212d` | MIT |
-| `vendor/glfw` | 3.4 | pending | Zlib |
+| `vendor/glfw` | 3.4 | `7b6aead9fb88b3623e3b3725ebb42670cbe4c579` | Zlib |
 
 ImGui is pinned to the exact commit referenced by cimgui's submodule, so the
 generated `cimgui.cpp`/`cimgui.h` match the core sources. Do not edit files

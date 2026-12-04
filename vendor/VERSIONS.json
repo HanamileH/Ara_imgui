@@ -22,8 +22,12 @@
   },
   "glfw": {
     "version": "3.4",
-    "status": "pending",
+    "tag": "3.4",
+    "commit": "7b6aead9fb88b3623e3b3725ebb42670cbe4c579",
     "url": "https://github.com/glfw/glfw",
-    "license": "Zlib (LICENSES/GLFW_LICENSE.md)"
+    "archive": "https://codeload.github.com/glfw/glfw/zip/7b6aead9fb88b3623e3b3725ebb42670cbe4c579",
+    "sha256": "699bf0b3d0bd422c0212263f30c4b6fc1ab4f67320824b27854f1e5c6949a2a0",
+    "license": "Zlib (LICENSES/GLFW_LICENSE.md)",
+    "notes": "Static build; only the window/input/context layer is linked, no examples or tests."
   }
 }

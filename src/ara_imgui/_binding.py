@@ -100,6 +100,9 @@ def is_available() -> bool:
 
 _library: ctypes.CDLL | None = None
 
+#: C signature of the per-frame callback owned by ``ara_run``.
+FrameCallback = ctypes.CFUNCTYPE(ctypes.c_int, ctypes.c_void_p)
+
 
 def _configure(lib: ctypes.CDLL) -> None:
     """Apply every ctypes signature from the generated table.
@@ -157,6 +160,19 @@ def _configure(lib: ctypes.CDLL) -> None:
 
     lib.ara_draw_list_count.argtypes = []
     lib.ara_draw_list_count.restype = ctypes.c_int
+
+    lib.ara_run.argtypes = [
+        ctypes.c_char_p,
+        ctypes.c_int,
+        ctypes.c_int,
+        ctypes.c_int,
+        ctypes.c_char_p,
+        ctypes.c_float,
+        ctypes.c_char_p,
+        FrameCallback,
+        ctypes.c_void_p,
+    ]
+    lib.ara_run.restype = ctypes.c_int
 
 
 def _get_library() -> ctypes.CDLL:

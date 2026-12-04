@@ -150,6 +150,7 @@ def _require_vendor() -> None:
         for path in (
             ROOT / "vendor" / "imgui" / "imgui.h",
             ROOT / "vendor" / "cimgui" / "cimgui.cpp",
+            ROOT / "vendor" / "glfw" / "CMakeLists.txt",
         )
         if not path.is_file()
     ]
