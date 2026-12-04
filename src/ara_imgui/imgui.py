@@ -20,11 +20,17 @@ Type hints for the whole module live in the sibling ``imgui.pyi``, so IDE
 completion and signatures match this module's actual API.
 """
 
-from imgui_bundle.imgui import *  # noqa: F401,F403
+from imgui_bundle import imgui as _bundle_imgui
+from imgui_bundle.imgui import *
 
 from ._imgui import CHANGED_WIDGETS as _CHANGED_WIDGETS
 from ._imgui import LABEL_WIDGETS as _LABEL_WIDGETS
-from ._imgui import imgui as _proxy
+from ._imgui import ImguiProxy
+
+# The public module still runs on the legacy binding until the value widgets
+# are ported. ``_imgui`` itself is already backend-neutral and defaults to the
+# native ``_raw`` module.
+_proxy = ImguiProxy(_bundle_imgui)
 
 for _widget in _CHANGED_WIDGETS:
     globals()[_widget] = getattr(_proxy, _widget)

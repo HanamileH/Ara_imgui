@@ -3,6 +3,6 @@
 Low-level ctypes definitions for the native cimgui ABI.
 """
 
-from . import enums, structs
+from . import enums, functions, structs
 
-__all__ = ["enums", "structs"]
+__all__ = ["enums", "functions", "structs"]

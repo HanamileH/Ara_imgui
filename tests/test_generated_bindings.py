@@ -17,17 +17,20 @@ from pathlib import Path
 
 import pytest
 
-from ara_imgui._generated import enums, structs
+from ara_imgui._generated import enums, functions, structs
 
 ROOT = Path(__file__).resolve().parents[1]
 GENERATOR = ROOT / "tools" / "generate_bindings.py"
 VENDOR_JSON = (
     ROOT / "vendor" / "cimgui" / "generator" / "output" / "structs_and_enums.json"
 )
+VENDOR_DEFINITIONS = (
+    ROOT / "vendor" / "cimgui" / "generator" / "output" / "definitions.json"
+)
 
 
 def test_generated_files_are_up_to_date():
-    if not VENDOR_JSON.is_file():
+    if not VENDOR_JSON.is_file() or not VENDOR_DEFINITIONS.is_file():
         pytest.skip("vendor/ is not fetched; run 'python tools/fetch_vendor.py'")
 
     result = subprocess.run(
@@ -61,6 +64,74 @@ def test_vec2_layout():
     assert structs.ImVec2.x.offset == 0
     assert structs.ImVec2.y.offset == 4
     assert ctypes.sizeof(structs.ImVec2) == 8
+
+
+def test_function_table_is_populated():
+    # The table must cover the flat cimgui ABI, not just the headless helpers.
+    assert len(functions.FUNCTIONS) > 1000
+    assert functions.SKIPPED_FUNCTIONS
+
+
+def test_every_function_entry_has_a_valid_ctypes_signature():
+    for name, entry in functions.FUNCTIONS.items():
+        assert entry.name == name
+        assert entry.ret is None or isinstance(entry.ret, type)
+        assert isinstance(entry.argtypes, tuple)
+        for argument in entry.argtypes:
+            assert isinstance(argument, type)
+        assert len(entry.argtypes) == len(entry.arg_names)
+
+
+def test_headless_functions_are_in_the_table():
+    expected = {
+        "igCreateContext",
+        "igDestroyContext",
+        "igGetIO_Nil",
+        "igGetMainViewport",
+        "igGetDrawData",
+        "igGetFrameCount",
+        "igIsItemEdited",
+        "igNewFrame",
+        "igRender",
+        "igGetVersion",
+    }
+    assert expected <= set(functions.FUNCTIONS)
+
+
+def test_core_widget_signatures_match_cimgui():
+    checkbox = functions.FUNCTIONS["igCheckbox"]
+    assert checkbox.ret is ctypes.c_bool
+    assert checkbox.argtypes == (ctypes.c_void_p, ctypes.c_void_p)
+    assert checkbox.arg_names == ("label", "v")
+
+    new_frame = functions.FUNCTIONS["igNewFrame"]
+    assert new_frame.ret is None
+    assert new_frame.argtypes == ()
+
+    begin = functions.FUNCTIONS["igBegin"]
+    assert begin.ret is ctypes.c_bool
+    assert begin.argtypes[0] is ctypes.c_void_p
+    assert begin.argtypes[2] is ctypes.c_int
+
+
+def test_struct_by_value_arguments_use_generated_layout():
+    begin_child = functions.FUNCTIONS["igBeginChild_Str"]
+    assert begin_child.argtypes[1] is structs.ImVec2_c
+
+    v_slider = functions.FUNCTIONS["igVSliderFloat"]
+    assert v_slider.argtypes[1] is structs.ImVec2_c
+
+
+def test_variadic_functions_are_skipped_explicitly():
+    for name in ("igText", "igTextV", "igTreeNodeEx_StrStr", "igSetTooltip"):
+        assert name not in functions.FUNCTIONS
+        assert name in functions.SKIPPED_FUNCTIONS
+
+
+def test_freetype_helpers_are_not_in_the_table():
+    # native/CMakeLists.txt does not link the optional FreeType loader.
+    assert "ImGuiFreeType_GetFontLoader" not in functions.FUNCTIONS
+    assert "ImGuiFreeType_GetFontLoader" in functions.SKIPPED_FUNCTIONS
 
 
 def _find_probe() -> Path | None:

@@ -86,3 +86,45 @@ def test_render_without_context_reports_error():
         _binding.render()
 
     assert _binding.last_error() == ""
+
+
+def test_generated_table_declares_every_function():
+    assert len(_binding.FUNCTIONS) > 1000
+
+    for name, entry in _binding.FUNCTIONS.items():
+        function = _binding.function(name)
+        assert function.argtypes == list(entry.argtypes), name
+        assert function.restype is entry.ret, name
+
+
+def test_get_io_returns_a_mutable_struct_view(context):
+    io = _binding.get_io()
+
+    io.DisplaySize = _binding.ImVec2(640.0, 480.0)
+    io.DeltaTime = 1.0 / 60.0
+    io.BackendFlags |= 16  # ImGuiBackendFlags_RendererHasTextures
+
+    assert (io.DisplaySize.x, io.DisplaySize.y) == (640.0, 480.0)
+    assert io.DeltaTime == pytest.approx(1.0 / 60.0)
+    assert io.BackendFlags & 16
+
+
+def test_raw_new_frame_and_render_build_draw_data(context):
+    io = _binding.get_io()
+    io.DisplaySize = _binding.ImVec2(320.0, 200.0)
+    io.DeltaTime = 1.0 / 60.0
+    io.BackendFlags |= 16
+
+    _binding.new_frame()
+    _binding.render_frame()
+
+    draw_data = _binding.get_draw_data()
+    assert draw_data is not None
+    assert draw_data.Valid
+    assert draw_data.CmdLists.Size == 0
+    assert _binding.get_frame_count() == 1
+    assert _binding.get_main_viewport().Size.x == 320.0
+
+
+def test_is_item_edited_is_false_without_an_item(context):
+    assert _binding.is_item_edited() is False

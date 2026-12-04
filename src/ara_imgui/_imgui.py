@@ -1,8 +1,10 @@
 from __future__ import annotations
+
 import functools
 import warnings
 from typing import Any, Callable, Dict, FrozenSet, NamedTuple, Tuple
-from imgui_bundle import imgui as _raw_imgui
+
+from . import _raw as _raw_imgui
 
 __all__ = [
     "CHANGED_WIDGETS",
@@ -421,7 +423,7 @@ class _ChildContext:
     guarded with ``if child:`` when it is expensive to submit.
     """
 
-    __slots__ = ("_module", "_args", "_kwargs", "visible")
+    __slots__ = ("_args", "_kwargs", "_module", "visible")
 
     def __init__(self, module: Any, *args: Any, **kwargs: Any) -> None:
         self._module = module
@@ -455,7 +457,7 @@ class _TableContext:
     after the last column, so rows need no explicit call.
     """
 
-    __slots__ = ("_module", "_label", "_columns", "_headers", "_borders")
+    __slots__ = ("_borders", "_columns", "_headers", "_label", "_module")
 
     def __init__(
         self,
@@ -521,7 +523,7 @@ class _TreeContext:
                 imgui.text("Advanced options")
     """
 
-    __slots__ = ("_module", "_args", "_kwargs", "expanded")
+    __slots__ = ("_args", "_kwargs", "_module", "expanded")
 
     def __init__(self, module: Any, *args: Any, **kwargs: Any) -> None:
         self._module = module
@@ -546,12 +548,12 @@ class _TreeContext:
 
 
 class ImguiProxy:
-    """Module-like proxy that wraps the value widgets of ``imgui_bundle.imgui``.
+    """Module-like proxy that wraps the value widgets of the raw backend.
 
     Every attribute that is not a wrapped widget is forwarded to the
     underlying module unchanged, so ``imgui.ImVec2``, ``imgui.begin``,
-    ``imgui.button`` and friends behave exactly as before.  The original
-    module stays available as :attr:`raw`.
+    ``imgui.button`` and friends behave as before.  The original module stays
+    available as :attr:`raw`.
 
     Value widgets remember the value they returned, keyed by the widget ID
     (the part of the label after ``##``).  The value argument may therefore
@@ -565,11 +567,11 @@ class ImguiProxy:
     """
 
     __slots__ = (
-        "_module",
         "_cache",
-        "_values",
-        "_label_counters",
         "_counter_frame",
+        "_label_counters",
+        "_module",
+        "_values",
     )
 
     def __init__(self, module: Any = _raw_imgui) -> None:
@@ -726,9 +728,9 @@ class ImguiProxy:
         Call this immediately after the widget you are interested in: like
         ``imgui.is_item_edited()``, it refers to the last submitted item.
 
-        ``imgui_bundle`` does not ship ``is_item_changed`` yet, so it is
-        implemented on top of ``is_item_edited`` -- the very flag Dear ImGui
-        sets when a widget returns ``changed == True``.
+        The new backend exposes ``is_item_changed`` directly in a later slice;
+        until then it is implemented on top of ``is_item_edited`` -- the very
+        flag Dear ImGui sets when a widget returns ``changed == True``.
         """
         module = object.__getattribute__(self, "_module")
         checker = getattr(module, "is_item_changed", None)
@@ -785,7 +787,7 @@ class ImguiProxy:
 
 
 def create_imgui_proxy(module: Any = _raw_imgui) -> ImguiProxy:
-    """Create a wrapping proxy for ``module`` (defaults to imgui_bundle)."""
+    """Create a wrapping proxy for ``module`` (defaults to the native backend)."""
     return ImguiProxy(module)
 
 

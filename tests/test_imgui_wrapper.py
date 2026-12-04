@@ -10,10 +10,11 @@ import types
 import warnings
 from pathlib import Path
 
-import ara_imgui
 from imgui_bundle import imgui as raw_imgui
 
+import ara_imgui
 from ara_imgui import imgui
+from ara_imgui._generated import functions as _functions
 from ara_imgui._imgui import (
     CHANGED_WIDGETS,
     LABEL_WIDGETS,
@@ -21,6 +22,19 @@ from ara_imgui._imgui import (
     ImguiProxy,
     unwrap_changed_result,
 )
+
+
+def _cxx_name(python_name: str) -> str:
+    """``input_text_with_hint`` -> ``InputTextWithHint``."""
+    return "".join(part.capitalize() for part in python_name.split("_"))
+
+
+def _generated_cxx_names() -> set:
+    return {
+        entry.cxx_name
+        for entry in _functions.FUNCTIONS.values()
+        if entry.namespace == "ImGui"
+    }
 
 
 class _FakeImgui:
@@ -93,13 +107,15 @@ class _ValueEchoImgui:
         return True, v_current_min, v_current_max
 
 
-def test_changed_widgets_exist_in_installed_binding():
-    missing = [name for name in CHANGED_WIDGETS if not hasattr(raw_imgui, name)]
+def test_changed_widgets_exist_in_generated_function_table():
+    generated = _generated_cxx_names()
+    missing = [name for name in CHANGED_WIDGETS if _cxx_name(name) not in generated]
     assert missing == []
 
 
-def test_label_widgets_exist_in_installed_binding():
-    missing = [name for name in LABEL_WIDGETS if not hasattr(raw_imgui, name)]
+def test_label_widgets_exist_in_generated_function_table():
+    generated = _generated_cxx_names()
+    missing = [name for name in LABEL_WIDGETS if _cxx_name(name) not in generated]
     assert missing == []
 
 

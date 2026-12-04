@@ -6,6 +6,8 @@ Inputs (both come from ``vendor/cimgui`` and are pinned by
 
 * ``generator/output/structs_and_enums.json`` -- enums with pre-computed
   values, collected by cimgui's own generator;
+* ``generator/output/definitions.json`` -- exported C functions with their
+  argument/return types, used to build the ctypes function table;
 * ``cimgui.h`` -- the C ABI struct layout (the
   ``CIMGUI_DEFINE_ENUMS_AND_STRUCTS`` section), which already contains the
   concrete instantiated template structs (``ImVector_ImWchar``, ...) and uses
@@ -15,7 +17,8 @@ Outputs, written into ``src/ara_imgui/_generated``:
 
 * ``enums.py`` -- one ``enum.IntFlag``/``enum.IntEnum`` per cimgui enum;
 * ``structs.py`` -- one ``ctypes.Structure`` per ABI struct;
-* ``__init__.py`` -- package marker re-exporting both modules.
+* ``functions.py`` -- the C symbol -> ctypes signature table;
+* ``__init__.py`` -- package marker re-exporting the modules.
 
 The files are deterministic: running the generator twice produces identical
 bytes. ``--check`` renders everything in memory and fails when the checked-in
@@ -42,6 +45,9 @@ DEFAULT_JSON = (
     ROOT / "vendor" / "cimgui" / "generator" / "output" / "structs_and_enums.json"
 )
 DEFAULT_HEADER = ROOT / "vendor" / "cimgui" / "cimgui.h"
+DEFAULT_DEFINITIONS = (
+    ROOT / "vendor" / "cimgui" / "generator" / "output" / "definitions.json"
+)
 DEFAULT_OUTPUT = ROOT / "src" / "ara_imgui" / "_generated"
 
 _GENERATED_BANNER = (
@@ -528,6 +534,178 @@ def _build_struct_lines(
     return lines, skipped
 
 
+def _build_function_lines(
+    definitions: dict[str, list[dict]],
+    structs: dict[str, Struct],
+    skipped_structs: dict[str, str],
+    aliases: dict[str, str],
+    callbacks: set[str],
+    enum_names: set[str],
+) -> tuple[list[str], dict[str, str]]:
+    """Emit the C function table used to declare ``argtypes``/``restype``.
+
+    Every exported cimgui function whose return value and arguments can be
+    represented with ctypes is included. Constructors, destructors and
+    templates are left out: they are C++ helpers, not part of the flat C API
+    the Python layer drives. Functions with variadic arguments or a type that
+    has no ctypes equivalent are listed in ``SKIPPED_FUNCTIONS`` with a reason
+    instead of being silently ignored.
+    """
+    struct_names = set(structs) - set(skipped_structs)
+    functions: list[dict[str, object]] = []
+    skipped: dict[str, str] = {}
+
+    def map_type(type_name: str) -> str | None:
+        raw = _normalise(type_name)
+        if raw in {"...", "va_list"}:
+            return None
+        # Pointers, arrays (which decay to pointers in a C parameter list) and
+        # function pointers are opaque at the ABI level.
+        if "*" in raw or "[" in raw or "(*)" in raw:
+            return "ctypes.c_void_p"
+
+        resolved = _resolve_alias(raw, aliases)
+        if "*" in resolved or "[" in resolved:
+            return "ctypes.c_void_p"
+        if resolved in _SCALARS:
+            return _SCALARS[resolved]
+        if resolved in callbacks:
+            return "ctypes.c_void_p"
+        if resolved in struct_names:
+            return f"structs.{resolved}"
+        # cimgui mirrors the C++ helper structs as ``ImVec2_c`` but the
+        # function definitions use the public spelling ``ImVec2``.
+        if f"{resolved}_c" in struct_names:
+            return f"structs.{resolved}_c"
+        if resolved in enum_names:
+            return "ctypes.c_int"
+        return None
+
+    for key in sorted(definitions):
+        for overload in definitions[key]:
+            c_name = overload.get("ov_cimguiname") or ""
+            if not c_name:
+                continue
+
+            if overload.get("namespace") == "ImGuiFreeType":
+                # The native build does not link the optional FreeType loader
+                # (see native/CMakeLists.txt), so these symbols are absent.
+                skipped[c_name] = "FreeType loader is not compiled into the library"
+                continue
+
+            if (
+                overload.get("constructor")
+                or overload.get("destructor")
+                or overload.get("templated")
+            ):
+                skipped[c_name] = "C++ constructor/destructor/template helper"
+                continue
+
+            ret_c = str(overload.get("ret", ""))
+            if ret_c == "void":
+                return_type = "None"
+            else:
+                return_type = map_type(ret_c)
+                if return_type is None:
+                    skipped[c_name] = f"unsupported return type {ret_c!r}"
+                    continue
+
+            arg_types: list[str] = []
+            arg_names: list[str] = []
+            supported = True
+            for argument in overload.get("argsT", []):
+                mapped = map_type(argument.get("type", ""))
+                if mapped is None:
+                    skipped[c_name] = (
+                        f"unsupported argument type {argument.get('type', '')!r}"
+                    )
+                    supported = False
+                    break
+                arg_types.append(mapped)
+                arg_names.append(str(argument.get("name", "")))
+            if not supported:
+                continue
+
+            functions.append(
+                {
+                    "name": c_name,
+                    "cxx_name": str(overload.get("funcname", "")),
+                    "namespace": str(overload.get("namespace", "")),
+                    "stname": str(overload.get("stname", "")),
+                    "ret": return_type,
+                    "ret_c": str(overload.get("ret", "")),
+                    "argtypes": arg_types,
+                    "arg_names": arg_names,
+                    "defaults": overload.get("defaults", {}),
+                }
+            )
+
+    lines = [
+        f'"""{_GENERATED_BANNER}',
+        "",
+        "C function table used by the ctypes binding.",
+        "",
+        "``FUNCTIONS`` maps the exported C symbol to its ctypes signature. The",
+        "binding applies these declarations to the shared library; Python-level",
+        "wrappers are written by hand in ``ara_imgui._binding``.",
+        '"""',
+        "",
+        "import ctypes",
+        "from typing import NamedTuple",
+        "",
+        "from . import structs",
+        "",
+        "__all__ = [",
+        '    "CFunction",',
+        '    "FUNCTIONS",',
+        '    "SKIPPED_FUNCTIONS",',
+        "]",
+        "",
+        "",
+        "class CFunction(NamedTuple):",
+        '    """One extern "C" entry point and its ctypes signature."""',
+        "",
+        "    name: str",
+        "    cxx_name: str",
+        "    namespace: str",
+        "    stname: str",
+        "    ret: str",
+        "    ret_c: str",
+        "    argtypes: tuple",
+        "    arg_names: tuple",
+        "    defaults: dict",
+        "",
+        "",
+        "FUNCTIONS: dict[str, CFunction] = {",
+    ]
+
+    for function in functions:
+        argtypes = ", ".join(function["argtypes"])
+        if len(function["argtypes"]) == 1:
+            argtypes += ","
+        arg_names = ", ".join(repr(name) for name in function["arg_names"])
+        if len(function["arg_names"]) == 1:
+            arg_names += ","
+        defaults = repr(dict(sorted(function["defaults"].items())))
+        lines.append(
+            f'    {function["name"]!r}: CFunction('
+            f'{function["name"]!r}, {function["cxx_name"]!r}, '
+            f'{function["namespace"]!r}, {function["stname"]!r}, '
+            f'{function["ret"]}, {function["ret_c"]!r}, '
+            f'({argtypes}), ({arg_names}), {defaults}),'
+        )
+
+    lines.append("}")
+    lines.append("")
+    lines.append("")
+    lines.append("SKIPPED_FUNCTIONS: dict[str, str] = {")
+    for name in sorted(skipped):
+        lines.append(f"    {name!r}: {skipped[name]!r},")
+    lines.append("}")
+    lines.append("")
+    return lines, skipped
+
+
 def _build_enum_lines(
     enums: dict[str, list[dict]], enum_types: dict[str, str]
 ) -> list[str]:
@@ -568,9 +746,12 @@ def _build_enum_lines(
     return lines
 
 
-def _render(header_path: Path, json_path: Path) -> dict[str, str]:
+def _render(
+    header_path: Path, json_path: Path, definitions_path: Path
+) -> dict[str, str]:
     header = header_path.read_text(encoding="utf-8")
     data = json.loads(json_path.read_text(encoding="utf-8"))
+    definitions = json.loads(definitions_path.read_text(encoding="utf-8"))
 
     enums: dict[str, list[dict]] = data["enums"]
     enum_types: dict[str, str] = data.get("enumtypes", {})
@@ -586,10 +767,13 @@ def _render(header_path: Path, json_path: Path) -> dict[str, str]:
                 constants[member["name"]] = value
     constants.update(defines)
 
-    struct_lines, _skipped = _build_struct_lines(
+    struct_lines, skipped_structs = _build_struct_lines(
         structs, aliases, callbacks, constants, enum_names
     )
     enum_lines = _build_enum_lines(enums, enum_types)
+    function_lines, _skipped_functions = _build_function_lines(
+        definitions, structs, skipped_structs, aliases, callbacks, enum_names
+    )
 
     init_lines = [
         f'"""{_GENERATED_BANNER}',
@@ -597,15 +781,16 @@ def _render(header_path: Path, json_path: Path) -> dict[str, str]:
         "Low-level ctypes definitions for the native cimgui ABI.",
         '"""',
         "",
-        "from . import enums, structs",
+        "from . import enums, functions, structs",
         "",
-        '__all__ = ["enums", "structs"]',
+        '__all__ = ["enums", "functions", "structs"]',
         "",
     ]
 
     return {
         "__init__.py": "\n".join(init_lines),
         "enums.py": "\n".join(enum_lines),
+        "functions.py": "\n".join(function_lines),
         "structs.py": "\n".join(struct_lines),
     }
 
@@ -651,6 +836,12 @@ def main(argv: list[str] | None = None) -> int:
         help=f"structs_and_enums.json (default: {DEFAULT_JSON})",
     )
     parser.add_argument(
+        "--definitions",
+        type=Path,
+        default=DEFAULT_DEFINITIONS,
+        help=f"cimgui definitions.json (default: {DEFAULT_DEFINITIONS})",
+    )
+    parser.add_argument(
         "--output",
         type=Path,
         default=DEFAULT_OUTPUT,
@@ -663,13 +854,13 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
 
-    for path in (args.header, args.json):
+    for path in (args.header, args.json, args.definitions):
         if not path.is_file():
             raise SystemExit(
                 f"Missing {path}. Run 'python tools/fetch_vendor.py' first."
             )
 
-    contents = _render(args.header, args.json)
+    contents = _render(args.header, args.json, args.definitions)
     if args.check:
         return _check(args.output, contents)
 

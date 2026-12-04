@@ -15,8 +15,16 @@ native library contains:
   frame/render entry point (`native/shim.cpp`).
 
 The generated ctypes layer (`src/ara_imgui/_generated/`) now describes every
-cimgui enum and every ABI struct that ctypes can represent; `native/abi_probe.cpp`
-reports the C++ layout that the Python tests compare against.
+cimgui enum, every ABI struct that ctypes can represent, and the exported C
+function table (`functions.py`). `_binding.py` applies every table signature to
+the loaded library before the first call; `native/abi_probe.cpp` reports the C++
+layout that the Python tests compare against.
+
+The headless part of the runtime already uses the new backend: `_raw.py`
+provides the context lifecycle, `ImGuiIO`/viewport/draw-data struct views and
+the frame/render entry points, and `_imgui.py` no longer imports
+`imgui_bundle`. The public `ara_imgui.imgui` module still runs the legacy
+binding until the value widgets are ported in the next slice.
 
 GLFW and the OpenGL3 backend are **not linked yet**. They are added in a later
 slice, together with the windowed `ara_run()` runner and the full ctypes
@@ -46,8 +54,9 @@ python tools/build_native.py        # compile into src/ara_imgui/_native/
 
 The generated Python files are committed, so `generate_bindings.py` is only
 needed after changing the pinned cimgui version. The script reads cimgui's
-`structs_and_enums.json` and the `CIMGUI_DEFINE_ENUMS_AND_STRUCTS` section of
-`cimgui.h`; `--check` fails when the committed files are stale.
+`structs_and_enums.json`, `definitions.json` and the
+`CIMGUI_DEFINE_ENUMS_AND_STRUCTS` section of `cimgui.h`; `--check` fails when
+the committed files are stale.
 
 `vendor/` is not committed. The fetch script reads `vendor/VERSIONS.json`,
 downloads the exact archives (network access is needed the first time),
@@ -107,7 +116,7 @@ testing a build in a different directory.
 
 ## Generated ctypes bindings
 
-`tools/generate_bindings.py` emits three files into
+`tools/generate_bindings.py` emits four files into
 `src/ara_imgui/_generated/`:
 
 * `enums.py` — `enum.IntFlag`/`enum.IntEnum` classes for all cimgui enums,
@@ -115,6 +124,10 @@ testing a build in a different directory.
 * `structs.py` — `ctypes.Structure` classes in dependency order, aliases such
   as `ImVec2 = ImVec2_c`, and a `SKIPPED_STRUCTS` map explaining what could not
   be represented;
+* `functions.py` — the exported C symbol table (`CFunction`: ctypes return type,
+  `argtypes`, argument names, default expressions). Variadic functions, C++
+  helpers and the uncompiled FreeType loader are listed in
+  `SKIPPED_FUNCTIONS` with a reason;
 * `__init__.py` — package marker.
 
 Structs that contain C bitfields or anonymous unions are currently skipped

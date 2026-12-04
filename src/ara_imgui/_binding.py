@@ -16,21 +16,47 @@ import ctypes
 import os
 import sys
 from pathlib import Path
+from typing import Any
+
+from ._generated import functions as _c_functions
+from ._generated import structs as _structs
 
 __all__ = [
+    "FUNCTIONS",
+    "CFunction",
+    "ImVec2",
+    "ImVec4",
     "NativeError",
     "NativeLibraryNotFound",
     "clear_error",
     "create_context",
     "destroy_context",
     "draw_list_count",
+    "function",
+    "get_draw_data",
+    "get_frame_count",
+    "get_io",
+    "get_main_viewport",
     "is_available",
+    "is_item_edited",
     "last_error",
     "library_path",
+    "new_frame",
     "new_frame_headless",
     "render",
+    "render_frame",
     "version",
 ]
+
+#: The generated C function table: exported symbol -> ctypes signature.
+FUNCTIONS = _c_functions.FUNCTIONS
+CFunction = _c_functions.CFunction
+
+ImVec2 = _structs.ImVec2
+ImVec4 = _structs.ImVec4
+ImGuiIO = _structs.ImGuiIO
+ImGuiViewport = _structs.ImGuiViewport
+ImDrawData = _structs.ImDrawData
 
 
 #: Environment variable that overrides the library search path. It is meant
@@ -76,6 +102,34 @@ _library: ctypes.CDLL | None = None
 
 
 def _configure(lib: ctypes.CDLL) -> None:
+    """Apply every ctypes signature from the generated table.
+
+    The table is the single source of truth for the C ABI; declaring it here
+    (instead of hand-writing ``argtypes`` per call) keeps the Python side in
+    sync with the vendored cimgui headers. A symbol that the table promises
+    but the shared library does not export means the native build and the
+    generated files disagree, so loading fails with a precise message.
+    """
+    missing: list[str] = []
+    for entry in FUNCTIONS.values():
+        try:
+            native = getattr(lib, entry.name)
+        except AttributeError:
+            missing.append(entry.name)
+            continue
+        native.argtypes = list(entry.argtypes)
+        native.restype = entry.ret
+
+    if missing:
+        preview = ", ".join(missing[:8])
+        if len(missing) > 8:
+            preview += f", ... ({len(missing)} total)"
+        raise NativeLibraryNotFound(
+            "the native library does not export functions declared in "
+            f"_generated/functions.py: {preview}. Rebuild it with "
+            "'python tools/build_native.py'."
+        )
+
     lib.ara_version.argtypes = []
     lib.ara_version.restype = ctypes.c_char_p
 
@@ -189,6 +243,58 @@ def destroy_context(context: int | None) -> None:
     if error:
         lib.ara_clear_error()
         raise NativeError(error)
+
+
+def function(name: str) -> Any:
+    """Return the configured ctypes function for an exported C symbol."""
+    return getattr(_get_library(), name)
+
+
+def _struct_view(cls: type, pointer: int | None, caller: str) -> Any:
+    """Cast an opaque ``T*`` returned by cimgui to a ctypes struct view."""
+    if not pointer:
+        _raise_native_error(f"{caller}() returned null")
+    return ctypes.cast(ctypes.c_void_p(pointer), ctypes.POINTER(cls)).contents
+
+
+def get_io() -> _structs.ImGuiIO:
+    """Return the current context's ``ImGuiIO`` as a mutable struct view."""
+    pointer = _get_library().igGetIO_Nil()
+    return _struct_view(_structs.ImGuiIO, pointer, "igGetIO_Nil")
+
+
+def get_main_viewport() -> _structs.ImGuiViewport:
+    """Return the main viewport of the current context."""
+    pointer = _get_library().igGetMainViewport()
+    return _struct_view(_structs.ImGuiViewport, pointer, "igGetMainViewport")
+
+
+def get_draw_data() -> _structs.ImDrawData | None:
+    """Return the last frame's ``ImDrawData``, or ``None`` before rendering."""
+    pointer = _get_library().igGetDrawData()
+    if not pointer:
+        return None
+    return _struct_view(_structs.ImDrawData, pointer, "igGetDrawData")
+
+
+def get_frame_count() -> int:
+    """Return the number of frames submitted to the current context."""
+    return int(_get_library().igGetFrameCount())
+
+
+def is_item_edited() -> bool:
+    """Return ``ImGui::IsItemEdited()`` for the last submitted item."""
+    return bool(_get_library().igIsItemEdited())
+
+
+def new_frame() -> None:
+    """Start a new Dear ImGui frame (``ImGui::NewFrame``)."""
+    _get_library().igNewFrame()
+
+
+def render_frame() -> None:
+    """Finish the frame and build draw data (``ImGui::Render``)."""
+    _get_library().igRender()
 
 
 def new_frame_headless(
