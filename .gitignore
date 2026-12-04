@@ -208,3 +208,6 @@ __marimo__/
 
 # imgui data
 *.ini
+
+# Agents docs
+AGENTS.md
