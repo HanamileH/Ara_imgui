@@ -1,0 +1,29 @@
+{
+  "$comment": "Pinned native sources, downloaded by tools/fetch_vendor.py. The vendor/ tree itself is not committed. Update a pin here together with its sha256, then delete the matching vendor/ directory, re-fetch, rebuild and re-run the ABI/differential tests.",
+  "imgui": {
+    "version": "1.92.9",
+    "commit": "b334d19b667958ed970000073644d911fae17e57",
+    "branch": "docking",
+    "url": "https://github.com/ocornut/imgui",
+    "archive": "https://codeload.github.com/ocornut/imgui/zip/b334d19b667958ed970000073644d911fae17e57",
+    "sha256": "504bc8171b80b8c92f035ebc899f6b3086c9cfa56efadee4962753deb38626a2",
+    "license": "MIT (LICENSES/DearImGui_LICENSE.txt)",
+    "notes": "Exact commit referenced by the cimgui 1.92.9dock submodule."
+  },
+  "cimgui": {
+    "version": "1.92.9",
+    "tag": "1.92.9dock",
+    "commit": "cd61f1ae57a27b00c79af6ab0c12caf76fae212d",
+    "url": "https://github.com/cimgui/cimgui",
+    "archive": "https://codeload.github.com/cimgui/cimgui/zip/cd61f1ae57a27b00c79af6ab0c12caf76fae212d",
+    "sha256": "cbdf8f3eb57cba9571f63276c5bb815347356209a25ae6aa52c61b4770b7880b",
+    "license": "MIT (LICENSES/cimgui_LICENSE.txt)",
+    "notes": "Generated cimgui.cpp/cimgui.h for Dear ImGui 1.92.9, docking branch. Its imgui submodule directory is intentionally empty; the build uses vendor/imgui."
+  },
+  "glfw": {
+    "version": "3.4",
+    "status": "pending",
+    "url": "https://github.com/glfw/glfw",
+    "license": "Zlib (LICENSES/GLFW_LICENSE.md)"
+  }
+}

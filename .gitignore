@@ -209,5 +209,17 @@ __marimo__/
 # imgui data
 *.ini
 
+# Vendored native sources, downloaded by tools/fetch_vendor.py
+vendor/*
+!vendor/VERSIONS.json
+
+# Native build output (built by tools/build_native.py, shipped in wheels)
+src/ara_imgui/_native/*.dll
+src/ara_imgui/_native/*.so
+src/ara_imgui/_native/*.dylib
+src/ara_imgui/_native/*.pdb
+src/ara_imgui/_native/*.exp
+
 # Agents docs
 AGENTS.md
+docs/*.md
