@@ -88,3 +88,25 @@ else()
     set_source_files_properties(shim.cpp PROPERTIES
         COMPILE_OPTIONS "-Wall;-Wextra;-Werror")
 endif()
+
+# ---------------------------------------------------------------------------
+# ABI probe: prints sizeof/offsetof for the structs exposed to Python.
+# The Python tests compare the output with the generated ctypes layouts, so a
+# compiler/config change that alters the ABI is caught immediately.
+# ---------------------------------------------------------------------------
+add_executable(ara_abi_probe abi_probe.cpp)
+target_compile_features(ara_abi_probe PRIVATE cxx_std_17)
+target_include_directories(ara_abi_probe PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}"
+    "${ARA_VENDOR}/imgui"
+)
+target_compile_definitions(ara_abi_probe PRIVATE
+    IMGUI_DISABLE_OBSOLETE_FUNCTIONS=1
+    IMGUI_USER_CONFIG="${CMAKE_CURRENT_SOURCE_DIR}/imconfig.h"
+)
+if(MSVC)
+    set_property(TARGET ara_abi_probe PROPERTY
+        MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+    target_compile_options(ara_abi_probe PRIVATE /EHsc /utf-8)
+    set_source_files_properties(abi_probe.cpp PROPERTIES COMPILE_OPTIONS "/W4;/WX")
+endif()

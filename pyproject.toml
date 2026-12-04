@@ -17,6 +17,9 @@ Homepage = "https://github.com/hanamileh/Ara_imgui"
 [tool.setuptools.package-data]
 ara_imgui = ["py.typed", "*.pyi"]
 
+[tool.ruff]
+exclude = ["src/ara_imgui/_generated"]
+
 [build-system]
 requires = ["setuptools", "wheel"]
 build-backend = "setuptools.build_meta"

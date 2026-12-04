@@ -14,6 +14,10 @@ native library contains:
 * the Ara_imgui C shim: context lifecycle, error channel and a headless
   frame/render entry point (`native/shim.cpp`).
 
+The generated ctypes layer (`src/ara_imgui/_generated/`) now describes every
+cimgui enum and every ABI struct that ctypes can represent; `native/abi_probe.cpp`
+reports the C++ layout that the Python tests compare against.
+
 GLFW and the OpenGL3 backend are **not linked yet**. They are added in a later
 slice, together with the windowed `ara_run()` runner and the full ctypes
 binding.
@@ -35,9 +39,15 @@ installation). Set the `CMAKE` environment variable to override the search.
 ## Quick start
 
 ```bash
-python tools/fetch_vendor.py   # download imgui + cimgui into vendor/
-python tools/build_native.py   # compile into src/ara_imgui/_native/
+python tools/fetch_vendor.py        # download imgui + cimgui into vendor/
+python tools/generate_bindings.py   # regenerate src/ara_imgui/_generated/
+python tools/build_native.py        # compile into src/ara_imgui/_native/
 ```
+
+The generated Python files are committed, so `generate_bindings.py` is only
+needed after changing the pinned cimgui version. The script reads cimgui's
+`structs_and_enums.json` and the `CIMGUI_DEFINE_ENUMS_AND_STRUCTS` section of
+`cimgui.h`; `--check` fails when the committed files are stale.
 
 `vendor/` is not committed. The fetch script reads `vendor/VERSIONS.json`,
 downloads the exact archives (network access is needed the first time),
@@ -57,6 +67,7 @@ Useful options:
 ```bash
 python tools/fetch_vendor.py --check           # verify vendor/ without network
 python tools/fetch_vendor.py --force           # re-download and replace
+python tools/generate_bindings.py --check      # fail if generated files are stale
 python tools/build_native.py --clean           # wipe build/native first
 python tools/build_native.py --config Debug    # Debug build
 python tools/build_native.py --verbose         # full compiler output
@@ -75,8 +86,14 @@ cmake --build build/native --config Release --parallel
 python -c "from ara_imgui import _binding; print(_binding.version())"
 # 1.92.9
 
-python -m pytest tests/test_native_binding.py -q
+python -m pytest tests/test_native_binding.py tests/test_generated_bindings.py -q
 ```
+
+The ABI test runs `build/native/**/ara_abi_probe` and compares `sizeof`,
+`alignof` and `offsetof` for `ImVec2`, `ImGuiIO`, `ImGuiStyle`, `ImDrawData`,
+`ImDrawList`, `ImGuiViewport` and `ImGuiInputTextCallbackData` with the
+generated ctypes classes. Set `ARA_ABI_PROBE` to use a probe from another
+directory.
 
 Set `ARA_IMGUI_REQUIRE_NATIVE=1` to make the native tests fail instead of
 skipping when the library is missing:
@@ -87,6 +104,32 @@ ARA_IMGUI_REQUIRE_NATIVE=1 python -m pytest tests -q
 
 `ARA_IMGUI_NATIVE_LIBRARY` overrides the library path, which is handy when
 testing a build in a different directory.
+
+## Generated ctypes bindings
+
+`tools/generate_bindings.py` emits three files into
+`src/ara_imgui/_generated/`:
+
+* `enums.py` — `enum.IntFlag`/`enum.IntEnum` classes for all cimgui enums,
+  using the C member names and pre-computed values;
+* `structs.py` — `ctypes.Structure` classes in dependency order, aliases such
+  as `ImVec2 = ImVec2_c`, and a `SKIPPED_STRUCTS` map explaining what could not
+  be represented;
+* `__init__.py` — package marker.
+
+Structs that contain C bitfields or anonymous unions are currently skipped
+(ctypes cannot express them, and they are all internal Dear ImGui types such as
+`ImGuiWindow` or `ImGuiTable`). They are listed in `SKIPPED_STRUCTS` with the
+reason. Public structs embedded by value into a skipped struct are skipped
+transitively as well.
+
+The parser applies the same conditional configuration as the native build
+(`IMGUI_DISABLE_OBSOLETE_FUNCTIONS`, no `IMGUI_USE_WCHAR32`, no freetype), so
+the generated layout matches compiled code. It does not require a C compiler.
+
+`native/abi_probe.cpp` is the independent check: it is compiled against the
+real headers and prints the C++ layout as JSON. When you expose a new struct to
+Python, add its fields to the probe as well.
 
 ## Vendored sources
 

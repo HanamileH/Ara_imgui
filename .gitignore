@@ -220,6 +220,5 @@ src/ara_imgui/_native/*.dylib
 src/ara_imgui/_native/*.pdb
 src/ara_imgui/_native/*.exp
 
-# Agents docs
+# Agents docs (research notes, not project documentation)
 AGENTS.md
-docs/*.md
