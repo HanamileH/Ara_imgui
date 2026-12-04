@@ -2,9 +2,10 @@
 
 This is the replacement for ``imgui_bundle.imgui`` as the ``_imgui`` proxy's
 ``raw`` module. The migration is delivered in vertical slices: this module
-currently implements the context lifecycle, the frame/render loop and the
-headless structures (``ImGuiIO``, viewport, draw data). Widget entry points are
-added in the next slices.
+currently implements the context lifecycle, the frame/render loop, the
+headless structures (``ImGuiIO``, viewport, draw data) and the full widget
+layer: base widgets, inputs, sliders/drags, colors and selection, trees,
+menus/popups/tabs, tables and child windows.
 
 The public spelling mirrors ``imgui_bundle`` where practical: attributes are
 ``snake_case`` (``io.display_size``, ``io.backend_flags``) and enum groups are
@@ -88,10 +89,29 @@ __all__ = [
     "TreeNodeFlags_",
     "ViewportFlags_",
     "WindowFlags_",
+    "arrow_button",
     "begin",
+    "begin_child",
+    "begin_combo",
+    "begin_list_box",
+    "begin_menu",
+    "begin_menu_bar",
+    "begin_popup",
+    "begin_popup_modal",
+    "begin_tab_bar",
+    "begin_tab_item",
+    "begin_table",
     "button",
     "checkbox",
     "checkbox_flags",
+    "collapsing_header",
+    "color_button",
+    "color_edit3",
+    "color_edit4",
+    "color_picker3",
+    "color_picker4",
+    "columns",
+    "combo",
     "create_context",
     "destroy_context",
     "drag_float",
@@ -105,6 +125,17 @@ __all__ = [
     "drag_int4",
     "drag_int_range2",
     "end",
+    "end_child",
+    "end_combo",
+    "end_list_box",
+    "end_menu",
+    "end_menu_bar",
+    "end_popup",
+    "end_tab_bar",
+    "end_tab_item",
+    "end_table",
+    "get_column_index",
+    "get_columns_count",
     "get_content_region_avail",
     "get_draw_data",
     "get_frame_count",
@@ -125,13 +156,24 @@ __all__ = [
     "input_text_multiline",
     "input_text_with_hint",
     "invisible_button",
+    "is_item_active",
+    "is_item_clicked",
     "is_item_edited",
+    "is_item_hovered",
+    "list_box",
+    "menu_item",
     "new_frame",
+    "next_column",
+    "open_popup",
+    "progress_bar",
+    "radio_button",
     "render",
     "same_line",
+    "selectable",
     "separator",
     "set_next_window_pos",
     "set_next_window_size",
+    "set_tooltip",
     "slider_angle",
     "slider_float",
     "slider_float2",
@@ -142,7 +184,15 @@ __all__ = [
     "slider_int3",
     "slider_int4",
     "small_button",
+    "table_headers_row",
+    "table_next_column",
+    "table_next_row",
+    "table_setup_column",
     "text",
+    "tree_node",
+    "tree_node_ex",
+    "tree_pop",
+    "tree_push",
     "v_slider_float",
     "v_slider_int",
 ]
@@ -1231,3 +1281,594 @@ def get_window_size() -> Any:
 def get_content_region_avail() -> Any:
     """Return the current content region size as ``ImVec2``."""
     return _binding.function("igGetContentRegionAvail")()
+
+
+# ---------------------------------------------------------------------------
+# Colors and selection
+# ---------------------------------------------------------------------------
+
+
+def _as_color(value: Any, size: int) -> list[float]:
+    """Return exactly ``size`` color components as floats."""
+    return [float(component) for component in _as_components(value, size)]
+
+
+def _color_widget(
+    c_name: str,
+    label: str,
+    col: Any,
+    size: int,
+    flags: int,
+    ref_col: Any = None,
+) -> tuple[bool, list[float]]:
+    """Shared implementation for the color edit/picker widgets."""
+    state = (ctypes.c_float * size)(*_as_color(col, size))
+    native = _binding.function(c_name)
+
+    if c_name == "igColorPicker4":
+        reference = None
+        if ref_col is not None:
+            reference = (ctypes.c_float * 4)(*_as_color(ref_col, 4))
+        changed = native(_as_bytes(label), state, int(flags), reference)
+    else:
+        changed = native(_as_bytes(label), state, int(flags))
+
+    return bool(changed), [float(component) for component in state]
+
+
+def color_edit3(
+    label: str,
+    col: Any,
+    flags: int = 0,
+) -> tuple[bool, list[float]]:
+    """Draw an RGB color editor; return ``(changed, [r, g, b])``."""
+    return _color_widget("igColorEdit3", label, col, 3, flags)
+
+
+def color_edit4(
+    label: str,
+    col: Any,
+    flags: int = 0,
+) -> tuple[bool, list[float]]:
+    """Draw an RGBA color editor; return ``(changed, [r, g, b, a])``."""
+    return _color_widget("igColorEdit4", label, col, 4, flags)
+
+
+def color_picker3(
+    label: str,
+    col: Any,
+    flags: int = 0,
+) -> tuple[bool, list[float]]:
+    """Draw an RGB color picker; return ``(changed, [r, g, b])``."""
+    return _color_widget("igColorPicker3", label, col, 3, flags)
+
+
+def color_picker4(
+    label: str,
+    col: Any,
+    flags: int = 0,
+    ref_col: Any = None,
+) -> tuple[bool, list[float]]:
+    """Draw an RGBA color picker; return ``(changed, [r, g, b, a])``."""
+    return _color_widget("igColorPicker4", label, col, 4, flags, ref_col)
+
+
+def color_button(
+    desc_id: str,
+    col: Any,
+    flags: int = 0,
+    size: Any = None,
+) -> bool:
+    """Draw a color square; return ``True`` when it is pressed."""
+    return bool(
+        _binding.function("igColorButton")(
+            _as_bytes(desc_id),
+            ImVec4(*_as_color(col, 4)),
+            int(flags),
+            _as_vec2(size),
+        )
+    )
+
+
+def arrow_button(str_id: str, dir: int) -> bool:
+    """Draw a square button with an arrow; return ``True`` when pressed."""
+    return bool(_binding.function("igArrowButton")(_as_bytes(str_id), int(dir)))
+
+
+def radio_button(
+    label: str,
+    active: Any,
+    v_button: int | None = None,
+) -> bool | tuple[bool, int]:
+    """Draw a radio button.
+
+    With two arguments (``label, active``) it returns ``True`` when clicked.
+    With three (``label, v, v_button``) it returns ``(changed, v)``.
+    """
+    if v_button is None:
+        return bool(
+            _binding.function("igRadioButton_Bool")(
+                _as_bytes(label), bool(active)
+            )
+        )
+
+    state = ctypes.c_int(int(active))
+    changed = bool(
+        _binding.function("igRadioButton_IntPtr")(
+            _as_bytes(label), ctypes.byref(state), int(v_button)
+        )
+    )
+    return changed, int(state.value)
+
+
+def selectable(
+    label: str,
+    selected: bool | None = None,
+    flags: int = 0,
+    size: Any = None,
+) -> bool | tuple[bool, bool]:
+    """Draw a selectable item.
+
+    Without ``selected`` it returns ``True`` when clicked. With ``selected``
+    it returns ``(clicked, selected)`` and lets Dear ImGui toggle the value.
+    """
+    if selected is None:
+        return bool(
+            _binding.function("igSelectable_Bool")(
+                _as_bytes(label), False, int(flags), _as_vec2(size)
+            )
+        )
+
+    state = ctypes.c_bool(bool(selected))
+    clicked = bool(
+        _binding.function("igSelectable_BoolPtr")(
+            _as_bytes(label), ctypes.byref(state), int(flags), _as_vec2(size)
+        )
+    )
+    return clicked, bool(state.value)
+
+
+def menu_item(
+    label: str,
+    shortcut: str | None = None,
+    selected: bool | None = None,
+    enabled: bool = True,
+) -> bool | tuple[bool, bool]:
+    """Draw a menu item.
+
+    Without ``selected`` it returns ``True`` when activated. With ``selected``
+    it returns ``(activated, selected)`` and lets Dear ImGui toggle the value.
+    """
+    shortcut_bytes = _as_format(shortcut)
+    if selected is None:
+        return bool(
+            _binding.function("igMenuItem_Bool")(
+                _as_bytes(label),
+                shortcut_bytes,
+                False,
+                bool(enabled),
+            )
+        )
+
+    state = ctypes.c_bool(bool(selected))
+    activated = bool(
+        _binding.function("igMenuItem_BoolPtr")(
+            _as_bytes(label),
+            shortcut_bytes,
+            ctypes.byref(state),
+            bool(enabled),
+        )
+    )
+    return activated, bool(state.value)
+
+
+def _as_char_array(items: Any) -> tuple[Any, int]:
+    """Encode a sequence of strings as a ``const char* const*`` array."""
+    encoded = [str(item).encode("utf-8") for item in items]
+    array = (ctypes.c_char_p * len(encoded))(*encoded)
+    return array, len(encoded)
+
+
+def combo(
+    label: str,
+    current_item: int,
+    items: Any,
+    popup_max_height_in_items: int = -1,
+) -> tuple[bool, int]:
+    """Draw a combo box; return ``(changed, current_item)``.
+
+    ``items`` may be a sequence of strings or one string with items separated
+    by ``\\0`` characters.
+    """
+    current = ctypes.c_int(int(current_item))
+    label_bytes = _as_bytes(label)
+
+    if isinstance(items, str):
+        changed = _binding.function("igCombo_Str")(
+            label_bytes,
+            ctypes.byref(current),
+            _as_bytes(items),
+            int(popup_max_height_in_items),
+        )
+    else:
+        array, count = _as_char_array(items)
+        changed = _binding.function("igCombo_Str_arr")(
+            label_bytes,
+            ctypes.byref(current),
+            ctypes.cast(array, ctypes.c_void_p),
+            count,
+            int(popup_max_height_in_items),
+        )
+
+    return bool(changed), int(current.value)
+
+
+def list_box(
+    label: str,
+    current_item: int,
+    items: Any,
+    height_in_items: int = -1,
+) -> tuple[bool, int]:
+    """Draw a list box; return ``(changed, current_item)``."""
+    current = ctypes.c_int(int(current_item))
+    array, count = _as_char_array(items)
+
+    changed = _binding.function("igListBox_Str_arr")(
+        _as_bytes(label),
+        ctypes.byref(current),
+        ctypes.cast(array, ctypes.c_void_p),
+        count,
+        int(height_in_items),
+    )
+    return bool(changed), int(current.value)
+
+
+# ---------------------------------------------------------------------------
+# Trees and collapsing headers
+# ---------------------------------------------------------------------------
+
+
+def collapsing_header(
+    label: str,
+    p_visible: Any = None,
+    flags: int = 0,
+) -> bool | tuple[bool, bool]:
+    """Draw a collapsing header.
+
+    Without ``p_visible`` it returns ``True`` when open (no ``tree_pop`` is
+    needed). With ``p_visible`` it returns ``(open, p_visible)``.
+    """
+    label_bytes = _as_bytes(label)
+
+    # ``collapsing_header(label, flags)`` is a common shorthand: the second
+    # positional argument is an int, not the optional visibility flag.
+    if p_visible is None or (
+        isinstance(p_visible, int) and not isinstance(p_visible, bool)
+    ):
+        if p_visible is not None:
+            flags = int(p_visible)
+        return bool(
+            _binding.function("igCollapsingHeader_TreeNodeFlags")(
+                label_bytes, int(flags)
+            )
+        )
+
+    state = ctypes.c_bool(bool(p_visible))
+    opened = bool(
+        _binding.function("igCollapsingHeader_BoolPtr")(
+            label_bytes, ctypes.byref(state), int(flags)
+        )
+    )
+    return opened, bool(state.value)
+
+
+def tree_node(label: str, fmt: str | None = None) -> bool:
+    """Draw a tree node; return ``True`` when it is open.
+
+    ``tree_node(str_id, fmt)`` pushes ``str_id`` as an ID before drawing the
+    formatted label, matching the overloaded C++ API.
+    """
+    if fmt is None:
+        return bool(_binding.function("igTreeNode_Str")(_as_bytes(label)))
+
+    # The C++ overload uses ``str_id`` for the ID and ``fmt`` for the visible
+    # text; ``"text##id"`` expresses exactly that in the single-label API and
+    # keeps the tree stack balanced.
+    return bool(
+        _binding.function("igTreeNodeEx_Str")(
+            _as_bytes(f"{fmt}##{label}"), 0
+        )
+    )
+
+
+def tree_node_ex(label: str, flags: int = 0, fmt: str | None = None) -> bool:
+    """Draw a tree node with flags; return ``True`` when it is open.
+
+    ``tree_node_ex(str_id, flags, fmt)`` uses ``str_id`` for the ID and
+    ``fmt`` for the visible text.
+    """
+    text = label if fmt is None else f"{fmt}##{label}"
+    return bool(
+        _binding.function("igTreeNodeEx_Str")(_as_bytes(text), int(flags))
+    )
+
+
+def tree_push(str_id: str) -> None:
+    """Push a tree ID; must be paired with :func:`tree_pop`."""
+    _binding.function("igTreePush_Str")(_as_bytes(str_id))
+
+
+def tree_pop() -> None:
+    """Close the tree node or ID pushed by :func:`tree_push`."""
+    _binding.function("igTreePop")()
+
+
+# ---------------------------------------------------------------------------
+# Child windows, menus, popups, tabs and tables
+# ---------------------------------------------------------------------------
+
+
+def begin_child(
+    str_id: str,
+    size: Any = None,
+    child_flags: int = 0,
+    window_flags: int = 0,
+) -> bool:
+    """Start a child window; always pair it with :func:`end_child`."""
+    return bool(
+        _binding.function("igBeginChild_Str")(
+            _as_bytes(str_id),
+            _as_vec2(size),
+            int(child_flags),
+            int(window_flags),
+        )
+    )
+
+
+def end_child() -> None:
+    """Close the child window opened by :func:`begin_child`."""
+    _binding.function("igEndChild")()
+
+
+def begin_combo(label: str, preview_value: str, flags: int = 0) -> bool:
+    """Start a combo popup; call :func:`end_combo` only when it returns True."""
+    return bool(
+        _binding.function("igBeginCombo")(
+            _as_bytes(label), _as_bytes(preview_value), int(flags)
+        )
+    )
+
+
+def end_combo() -> None:
+    """Close the combo popup opened by :func:`begin_combo`."""
+    _binding.function("igEndCombo")()
+
+
+def begin_list_box(label: str, size: Any = None) -> bool:
+    """Start a list box; call :func:`end_list_box` only when it returns True."""
+    return bool(
+        _binding.function("igBeginListBox")(_as_bytes(label), _as_vec2(size))
+    )
+
+
+def end_list_box() -> None:
+    """Close the list box opened by :func:`begin_list_box`."""
+    _binding.function("igEndListBox")()
+
+
+def begin_menu(label: str, enabled: bool = True) -> bool:
+    """Start a menu entry; call :func:`end_menu` only when it returns True."""
+    return bool(
+        _binding.function("igBeginMenu")(_as_bytes(label), bool(enabled))
+    )
+
+
+def end_menu() -> None:
+    """Close the menu opened by :func:`begin_menu`."""
+    _binding.function("igEndMenu")()
+
+
+def begin_menu_bar() -> bool:
+    """Start a menu bar; call :func:`end_menu_bar` only when it returns True."""
+    return bool(_binding.function("igBeginMenuBar")())
+
+
+def end_menu_bar() -> None:
+    """Close the menu bar opened by :func:`begin_menu_bar`."""
+    _binding.function("igEndMenuBar")()
+
+
+def begin_popup(str_id: str, flags: int = 0) -> bool:
+    """Start a popup; call :func:`end_popup` only when it returns True."""
+    return bool(
+        _binding.function("igBeginPopup")(_as_bytes(str_id), int(flags))
+    )
+
+
+def open_popup(str_id: str, popup_flags: int = 0) -> bool:
+    """Mark the named popup as open."""
+    return bool(
+        _binding.function("igOpenPopup_Str")(
+            _as_bytes(str_id), int(popup_flags)
+        )
+    )
+
+
+def begin_popup_modal(
+    name: str,
+    p_open: bool | None = None,
+    flags: int = 0,
+) -> tuple[bool, bool | None]:
+    """Start a modal popup; return ``(visible, p_open)``."""
+    native = _binding.function("igBeginPopupModal")
+    if p_open is None:
+        return bool(native(_as_bytes(name), None, int(flags))), None
+
+    state = ctypes.c_bool(bool(p_open))
+    visible = bool(native(_as_bytes(name), ctypes.byref(state), int(flags)))
+    return visible, bool(state.value)
+
+
+def end_popup() -> None:
+    """Close the popup opened by :func:`begin_popup`."""
+    _binding.function("igEndPopup")()
+
+
+def begin_tab_bar(str_id: str, flags: int = 0) -> bool:
+    """Start a tab bar; always pair it with :func:`end_tab_bar`."""
+    return bool(
+        _binding.function("igBeginTabBar")(_as_bytes(str_id), int(flags))
+    )
+
+
+def end_tab_bar() -> None:
+    """Close the tab bar opened by :func:`begin_tab_bar`."""
+    _binding.function("igEndTabBar")()
+
+
+def begin_tab_item(
+    label: str,
+    p_open: bool | None = None,
+    flags: int = 0,
+) -> tuple[bool, bool | None]:
+    """Start a tab; return ``(selected, p_open)``.
+
+    Call :func:`end_tab_item` only when ``selected`` is ``True``.
+    """
+    native = _binding.function("igBeginTabItem")
+    if p_open is None:
+        return bool(native(_as_bytes(label), None, int(flags))), None
+
+    state = ctypes.c_bool(bool(p_open))
+    selected = bool(native(_as_bytes(label), ctypes.byref(state), int(flags)))
+    return selected, bool(state.value)
+
+
+def end_tab_item() -> None:
+    """Close the tab opened by :func:`begin_tab_item`."""
+    _binding.function("igEndTabItem")()
+
+
+def begin_table(
+    str_id: str,
+    columns: int,
+    flags: int = 0,
+    outer_size: Any = None,
+    inner_width: float = 0.0,
+) -> bool:
+    """Start a table; call :func:`end_table` only when it returns True."""
+    return bool(
+        _binding.function("igBeginTable")(
+            _as_bytes(str_id),
+            int(columns),
+            int(flags),
+            _as_vec2(outer_size),
+            float(inner_width),
+        )
+    )
+
+
+def end_table() -> None:
+    """Close the table opened by :func:`begin_table`."""
+    _binding.function("igEndTable")()
+
+
+def table_setup_column(
+    label: str,
+    flags: int = 0,
+    init_width_or_weight: float = 0.0,
+    user_data: int = 0,
+) -> None:
+    """Declare one table column before the first row."""
+    _binding.function("igTableSetupColumn")(
+        _as_bytes(label),
+        int(flags),
+        float(init_width_or_weight),
+        int(user_data),
+    )
+
+
+def table_headers_row() -> None:
+    """Submit a row with the headers declared by ``table_setup_column``."""
+    _binding.function("igTableHeadersRow")()
+
+
+def table_next_row(row_flags: int = 0, min_row_height: float = 0.0) -> None:
+    """Append into the first cell of a new table row."""
+    _binding.function("igTableNextRow")(
+        int(row_flags), float(min_row_height)
+    )
+
+
+def table_next_column() -> bool:
+    """Append into the next table cell; return ``True`` when it is visible."""
+    return bool(_binding.function("igTableNextColumn")())
+
+
+# ---------------------------------------------------------------------------
+# Miscellaneous widgets and helpers used by examples and the proxy
+# ---------------------------------------------------------------------------
+
+
+def progress_bar(
+    fraction: float,
+    size_arg: Any = None,
+    overlay: str | None = None,
+) -> None:
+    """Draw a progress bar for ``fraction`` in ``[0, 1]``."""
+    if size_arg is None:
+        # ``ImVec2(-FLT_MIN, 0)``: fill the available width.
+        size_arg = ImVec2(-3.4028234663852886e38, 0.0)
+    _binding.function("igProgressBar")(
+        float(fraction), _as_vec2(size_arg), _as_format(overlay)
+    )
+
+
+def is_item_hovered(flags: int = 0) -> bool:
+    """Return whether the last submitted item is hovered."""
+    return bool(_binding.function("igIsItemHovered")(int(flags)))
+
+
+def is_item_clicked(mouse_button: int = 0) -> bool:
+    """Return whether the last submitted item was clicked."""
+    return bool(_binding.function("igIsItemClicked")(int(mouse_button)))
+
+
+def is_item_active() -> bool:
+    """Return whether the last submitted item is active."""
+    return bool(_binding.function("igIsItemActive")())
+
+
+def set_tooltip(text: str) -> None:
+    """Draw a text-only tooltip for the last item."""
+    _binding.function("igBeginTooltip")()
+    try:
+        _binding.function("igTextUnformatted")(_as_bytes(text), None)
+    finally:
+        _binding.function("igEndTooltip")()
+
+
+def columns(
+    count: int = 1,
+    id_: str | None = None,
+    borders: bool = True,
+) -> None:
+    """Create or close the legacy columns layout."""
+    _binding.function("igColumns")(
+        int(count), _as_format(id_), bool(borders)
+    )
+
+
+def next_column() -> None:
+    """Advance to the next legacy column."""
+    _binding.function("igNextColumn")()
+
+
+def get_columns_count() -> int:
+    """Return the number of legacy columns."""
+    return int(_binding.function("igGetColumnsCount")())
+
+
+def get_column_index() -> int:
+    """Return the current legacy column index."""
+    return int(_binding.function("igGetColumnIndex")())

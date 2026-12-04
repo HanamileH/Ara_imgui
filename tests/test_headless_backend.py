@@ -42,6 +42,43 @@ def test_raw_module_is_the_default_proxy_backend():
     assert _imgui.create_imgui_proxy().raw is _raw
 
 
+def test_raw_implements_every_wrapped_widget():
+    assert set(_imgui.CHANGED_WIDGETS) <= set(dir(_raw))
+    assert set(_imgui.LABEL_WIDGETS) <= set(dir(_raw))
+    assert set(_imgui.VALUE_SPECS) <= set(dir(_raw))
+
+
+def test_raw_exposes_the_documented_helper_functions():
+    helpers = {
+        "begin",
+        "begin_child",
+        "begin_table",
+        "columns",
+        "create_context",
+        "end",
+        "end_child",
+        "end_table",
+        "get_column_index",
+        "get_columns_count",
+        "get_io",
+        "get_main_viewport",
+        "is_item_hovered",
+        "new_frame",
+        "next_column",
+        "progress_bar",
+        "radio_button",
+        "render",
+        "set_next_window_pos",
+        "set_next_window_size",
+        "set_tooltip",
+        "text",
+        "tree_node_ex",
+        "tree_pop",
+    }
+
+    assert helpers <= set(dir(_raw))
+
+
 def test_imgui_core_does_not_import_imgui_bundle():
     tree = ast.parse(Path(_imgui.__file__).read_text(encoding="utf-8"))
     for node in ast.walk(tree):
