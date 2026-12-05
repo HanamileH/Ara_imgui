@@ -38,8 +38,8 @@ def context():
 
 
 def test_raw_module_is_the_default_proxy_backend():
-    assert _imgui.imgui.raw is _raw
-    assert _imgui.create_imgui_proxy().raw is _raw
+    assert _imgui.ImguiProxy().raw is _raw
+    assert _imgui.ImguiProxy(_raw).raw is _raw
 
 
 def test_raw_implements_every_wrapped_widget():
@@ -100,6 +100,15 @@ def test_io_struct_view_accepts_snake_case_values(context):
     assert io.display_size.x == 400.0
     assert io.display_size.y == 300.0
     assert io.delta_time == pytest.approx(1 / 30)
+
+
+def test_struct_views_reuse_the_cached_field_map(context):
+    # The map depends only on the struct layout; per-frame views must not
+    # rebuild it (ImGuiIO has 116 fields).
+    first = _raw.get_io()
+    second = _raw.get_io()
+
+    assert first._fields is second._fields
 
 
 def test_headless_frame_renders_without_a_window(context):

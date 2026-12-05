@@ -241,6 +241,25 @@ def _snake_case(name: str) -> str:
     return name.lower()
 
 
+#: ``struct type -> {snake_case name: (C field name, ctypes type)}``.
+#: A struct layout never changes, so the map is built once per type. Views are
+#: created every frame (``get_io()`` alone has 116 fields), and rebuilding it
+#: per instance was a measurable cost.
+_FIELD_MAPS: dict[type, dict[str, tuple[str, Any]]] = {}
+
+
+def _field_map(struct_type: type) -> dict[str, tuple[str, Any]]:
+    """Return the cached snake_case field map for a ctypes structure type."""
+    mapping = _FIELD_MAPS.get(struct_type)
+    if mapping is None:
+        mapping = {
+            _snake_case(field_name): (field_name, field_type)
+            for field_name, field_type in struct_type._fields_
+        }
+        _FIELD_MAPS[struct_type] = mapping
+    return mapping
+
+
 class _StructView:
     """A mutable snake_case view over an ``extern "C"`` struct pointer.
 
@@ -260,10 +279,7 @@ class _StructView:
         self._struct = ctypes.cast(
             ctypes.c_void_p(pointer), ctypes.POINTER(struct_type)
         ).contents
-        self._fields = {
-            _snake_case(field_name): (field_name, field_type)
-            for field_name, field_type in struct_type._fields_
-        }
+        self._fields = _field_map(struct_type)
 
     def _resolve(self, name: str) -> tuple[str, Any]:
         try:

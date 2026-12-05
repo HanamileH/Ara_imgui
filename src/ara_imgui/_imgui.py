@@ -2,7 +2,8 @@ from __future__ import annotations
 
 import functools
 import warnings
-from typing import Any, Callable, Dict, FrozenSet, NamedTuple, Tuple
+from collections.abc import Callable
+from typing import Any, NamedTuple
 
 from . import _raw as _raw_imgui
 
@@ -11,7 +12,6 @@ __all__ = [
     "LABEL_WIDGETS",
     "VALUE_SPECS",
     "ImguiProxy",
-    "create_imgui_proxy",
     "unwrap_changed_result",
 ]
 
@@ -24,7 +24,7 @@ __all__ = [
 #
 # The tests check that each name still exists in the installed binding, so a
 # future imgui_bundle release that renames or removes a widget fails loudly.
-CHANGED_WIDGETS: FrozenSet[str] = frozenset(
+CHANGED_WIDGETS: frozenset[str] = frozenset(
     {
         # Boolean inputs
         "checkbox",
@@ -85,7 +85,7 @@ CHANGED_WIDGETS: FrozenSet[str] = frozenset(
 # Widgets that take a label/ID as their first argument but do not return a
 # value.  They get the same ``++`` counter handling as value widgets (which
 # are covered by CHANGED_WIDGETS), so ``imgui.button("Delete++")`` works too.
-LABEL_WIDGETS: FrozenSet[str] = frozenset(
+LABEL_WIDGETS: frozenset[str] = frozenset(
     {
         # Buttons and selection
         "arrow_button",
@@ -130,21 +130,13 @@ class _ValueSpec(NamedTuple):
     never seen before and the caller did not pass ``default=``.
     """
 
-    names: Tuple[str, ...]
-    positions: Tuple[int, ...]
+    names: tuple[str, ...]
+    positions: tuple[int, ...]
     default: Callable[[], Any]
 
     @property
     def count(self) -> int:
         return len(self.names)
-
-
-def _int_default() -> int:
-    return 0
-
-
-def _float_default() -> float:
-    return 0.0
 
 
 def _int_list(size: int) -> Callable[[], list]:
@@ -159,10 +151,10 @@ def _float_list(size: int) -> Callable[[], list]:
 # installed binding, because they are used when the value is passed as a
 # keyword or omitted entirely.  Keeping the table explicit also gives each
 # widget the right zero value (``""`` for text, ``0`` for a combo index, ...).
-VALUE_SPECS: Dict[str, _ValueSpec] = {
+VALUE_SPECS: dict[str, _ValueSpec] = {
     # Boolean inputs
     "checkbox": _ValueSpec(("v",), (1,), lambda: False),
-    "checkbox_flags": _ValueSpec(("flags",), (1,), _int_default),
+    "checkbox_flags": _ValueSpec(("flags",), (1,), int),
 
     # Colors
     "color_edit3": _ValueSpec(("col",), (1,), _float_list(3)),
@@ -171,8 +163,8 @@ VALUE_SPECS: Dict[str, _ValueSpec] = {
     "color_picker4": _ValueSpec(("col",), (1,), lambda: [0.0, 0.0, 0.0, 1.0]),
 
     # Selection
-    "combo": _ValueSpec(("current_item",), (1,), _int_default),
-    "list_box": _ValueSpec(("current_item",), (1,), _int_default),
+    "combo": _ValueSpec(("current_item",), (1,), int),
+    "list_box": _ValueSpec(("current_item",), (1,), int),
 
     # Text
     "input_text": _ValueSpec(("str",), (1,), lambda: ""),
@@ -181,42 +173,42 @@ VALUE_SPECS: Dict[str, _ValueSpec] = {
     "input_text_with_hint": _ValueSpec(("str",), (2,), lambda: ""),
 
     # Integers
-    "input_int": _ValueSpec(("v",), (1,), _int_default),
+    "input_int": _ValueSpec(("v",), (1,), int),
     "input_int2": _ValueSpec(("v",), (1,), _int_list(2)),
     "input_int3": _ValueSpec(("v",), (1,), _int_list(3)),
     "input_int4": _ValueSpec(("v",), (1,), _int_list(4)),
-    "drag_int": _ValueSpec(("v",), (1,), _int_default),
+    "drag_int": _ValueSpec(("v",), (1,), int),
     "drag_int2": _ValueSpec(("v",), (1,), _int_list(2)),
     "drag_int3": _ValueSpec(("v",), (1,), _int_list(3)),
     "drag_int4": _ValueSpec(("v",), (1,), _int_list(4)),
     "drag_int_range2": _ValueSpec(
         ("v_current_min", "v_current_max"), (1, 2), lambda: (0, 0)
     ),
-    "slider_int": _ValueSpec(("v",), (1,), _int_default),
+    "slider_int": _ValueSpec(("v",), (1,), int),
     "slider_int2": _ValueSpec(("v",), (1,), _int_list(2)),
     "slider_int3": _ValueSpec(("v",), (1,), _int_list(3)),
     "slider_int4": _ValueSpec(("v",), (1,), _int_list(4)),
-    "v_slider_int": _ValueSpec(("v",), (2,), _int_default),
+    "v_slider_int": _ValueSpec(("v",), (2,), int),
 
     # Floats
-    "input_float": _ValueSpec(("v",), (1,), _float_default),
+    "input_float": _ValueSpec(("v",), (1,), float),
     "input_float2": _ValueSpec(("v",), (1,), _float_list(2)),
     "input_float3": _ValueSpec(("v",), (1,), _float_list(3)),
     "input_float4": _ValueSpec(("v",), (1,), _float_list(4)),
-    "input_double": _ValueSpec(("v",), (1,), _float_default),
-    "drag_float": _ValueSpec(("v",), (1,), _float_default),
+    "input_double": _ValueSpec(("v",), (1,), float),
+    "drag_float": _ValueSpec(("v",), (1,), float),
     "drag_float2": _ValueSpec(("v",), (1,), _float_list(2)),
     "drag_float3": _ValueSpec(("v",), (1,), _float_list(3)),
     "drag_float4": _ValueSpec(("v",), (1,), _float_list(4)),
     "drag_float_range2": _ValueSpec(
         ("v_current_min", "v_current_max"), (1, 2), lambda: (0.0, 0.0)
     ),
-    "slider_float": _ValueSpec(("v",), (1,), _float_default),
+    "slider_float": _ValueSpec(("v",), (1,), float),
     "slider_float2": _ValueSpec(("v",), (1,), _float_list(2)),
     "slider_float3": _ValueSpec(("v",), (1,), _float_list(3)),
     "slider_float4": _ValueSpec(("v",), (1,), _float_list(4)),
-    "slider_angle": _ValueSpec(("v_rad",), (1,), _float_default),
-    "v_slider_float": _ValueSpec(("v",), (2,), _float_default),
+    "slider_angle": _ValueSpec(("v_rad",), (1,), float),
+    "v_slider_float": _ValueSpec(("v",), (2,), float),
 }
 
 
@@ -247,17 +239,16 @@ def _stored_part(stored: Any, index: int, count: int) -> Any:
 
 def _resolve_value_arguments(
     spec: _ValueSpec,
-    values: Dict[str, Any],
+    values: dict[str, Any],
     key: str,
-    args: Tuple[Any, ...],
-    kwargs: Dict[str, Any],
-) -> Tuple[list, Dict[str, Any]]:
+    args: tuple[Any, ...],
+    kwargs: dict[str, Any],
+) -> tuple[list, dict[str, Any]]:
     """Fill omitted/``None`` widget values from the value memory."""
     args = list(args)
     defaults = kwargs.pop("default", _MISSING)
     stored = values.get(key, _MISSING)
 
-    resolved = []
     for index, (name, position) in enumerate(zip(spec.names, spec.positions)):
         if len(args) > position:
             provided = args[position]
@@ -280,25 +271,22 @@ def _resolve_value_arguments(
             if value is _MISSING:
                 value = _stored_part(spec.default(), index, spec.count)
 
-        resolved.append(value)
-
-    # Put the resolved values back where the binding expects them: replace an
-    # existing positional argument or pass the value by keyword.
-    for index, (name, position) in enumerate(zip(spec.names, spec.positions)):
+        # Put the resolved value back where the binding expects it: replace an
+        # existing positional argument or pass the value by keyword.
         if len(args) > position:
-            args[position] = resolved[index]
+            args[position] = value
         else:
-            kwargs[name] = resolved[index]
+            kwargs[name] = value
 
     return args, kwargs
 
 
-_LABEL_ARGUMENT_NAMES: Tuple[str, ...] = ("label", "str_id", "name", "desc_id")
+_LABEL_ARGUMENT_NAMES: tuple[str, ...] = ("label", "str_id", "name", "desc_id")
 
 
 def _find_label(
-    args: Tuple[Any, ...], kwargs: Dict[str, Any]
-) -> Tuple[Any, Any]:
+    args: tuple[Any, ...], kwargs: dict[str, Any]
+) -> tuple[Any, Any]:
     """Return ``(label, keyword_name)`` for the first label-like argument.
 
     ``keyword_name`` is ``None`` when the label was passed positionally.
@@ -315,11 +303,11 @@ def _find_label(
 
 
 def _replace_label(
-    args: Tuple[Any, ...],
-    kwargs: Dict[str, Any],
+    args: tuple[Any, ...],
+    kwargs: dict[str, Any],
     keyword_name: Any,
     label: str,
-) -> Tuple[Tuple[Any, ...], Dict[str, Any]]:
+) -> tuple[tuple[Any, ...], dict[str, Any]]:
     """Return call arguments with the label replaced."""
     if keyword_name is None:
         return (label,) + args[1:], kwargs
@@ -370,7 +358,7 @@ def _wrap_value_widget(
     func: Callable[..., Any],
     name: str,
     spec: _ValueSpec,
-    values: Dict[str, Any],
+    values: dict[str, Any],
     proxy: ImguiProxy,
 ) -> Callable[..., Any]:
     """Wrap one value widget so it remembers the value it returned."""
@@ -435,7 +423,9 @@ class _ChildContext:
         self.visible = self._module.begin_child(*self._args, **self._kwargs)
         return self
 
-    def __exit__(self, exc_type: Any, exc_value: Any, traceback: Any) -> bool:
+    def __exit__(
+        self, exc_type: object, exc_value: object, traceback: object
+    ) -> bool:
         # EndChild() must always be called, even when BeginChild() returned
         # False (the child window is still pushed on the stack).
         self._module.end_child()
@@ -501,7 +491,9 @@ class _TableContext:
 
         return self
 
-    def __exit__(self, exc_type: Any, exc_value: Any, traceback: Any) -> bool:
+    def __exit__(
+        self, exc_type: object, exc_value: object, traceback: object
+    ) -> bool:
         # EndColumns() asserts when no columns are open; Columns(1) is the
         # safe, idempotent way to close the legacy columns set.
         self._module.columns(1)
@@ -535,7 +527,9 @@ class _TreeContext:
         self.expanded = self._module.tree_node(*self._args, **self._kwargs)
         return self
 
-    def __exit__(self, exc_type: Any, exc_value: Any, traceback: Any) -> bool:
+    def __exit__(
+        self, exc_type: object, exc_value: object, traceback: object
+    ) -> bool:
         if self.expanded:
             self._module.tree_pop()
         return False
@@ -627,16 +621,10 @@ class ImguiProxy:
             object.__getattribute__(self, "_label_counters").clear()
 
     def _reset_label_counters(self) -> None:
-        counters = object.__getattribute__(self, "_label_counters")
-        counters.clear()
-
-        module = object.__getattribute__(self, "_module")
-        getter = getattr(module, "get_frame_count", None)
-        if getter is not None:
-            try:
-                object.__setattr__(self, "_counter_frame", int(getter()))
-            except Exception:  # pragma: no cover - depends on the binding
-                pass
+        object.__getattribute__(self, "_label_counters").clear()
+        # The next ``_expand_label`` call re-reads the frame count and treats
+        # this as a frame change; no native call is needed here.
+        object.__setattr__(self, "_counter_frame", None)
 
     def _expand_label(self, widget: str, label: Any) -> Any:
         """Expand a trailing ``++`` into a per-label, per-frame counter ID."""
@@ -675,6 +663,7 @@ class ImguiProxy:
             )
 
         return f"{base}##{base}_{index}"
+
     def child(self, *args: Any, **kwargs: Any) -> _ChildContext:
         """Context manager around ``begin_child`` / ``end_child``::
 
@@ -784,11 +773,3 @@ class ImguiProxy:
         except Exception:  # pragma: no cover - depends on the binding build
             version = "unknown"
         return f"<ara_imgui.imgui proxy (Dear ImGui {version})>"
-
-
-def create_imgui_proxy(module: Any = _raw_imgui) -> ImguiProxy:
-    """Create a wrapping proxy for ``module`` (defaults to the native backend)."""
-    return ImguiProxy(module)
-
-
-imgui = create_imgui_proxy()
