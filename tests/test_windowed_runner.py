@@ -7,6 +7,7 @@ with a clear reason on machines without a usable OpenGL display; set
 
 from __future__ import annotations
 
+import math
 import os
 
 import pytest
@@ -52,6 +53,38 @@ def _run(**kwargs):
 @pytest.fixture(scope="module")
 def window_ready():
     _run(title="runner probe", width=64, height=64, visible=False, max_frames=1)
+
+
+def test_runner_keeps_the_default_pixel_font_pixel_aligned(window_ready):
+    """The built-in ProggyClean font must not be scaled off its 13 px grid."""
+    samples = []
+
+    def render():
+        style = _raw.get_style()
+        samples.append(
+            (
+                style.font_size_base,
+                style.font_scale_dpi,
+                _binding.function("igGetFontSize")(),
+            )
+        )
+
+    _run(
+        title="runner default font",
+        width=320,
+        height=200,
+        visible=False,
+        render=render,
+        max_frames=1,
+    )
+
+    assert samples
+    base, dpi_scale, rendered_size = samples[0]
+    assert base == pytest.approx(13.0)
+    # The rasterized height is a whole number of physical pixels; a fractional
+    # size such as 13 * 1.25 = 16.25 resamples the pixel font and blurs it.
+    assert rendered_size == pytest.approx(math.floor(rendered_size + 0.5))
+    assert rendered_size == pytest.approx(math.floor(base * dpi_scale + 0.5))
 
 
 def test_runner_calls_update_then_render_per_frame(window_ready):

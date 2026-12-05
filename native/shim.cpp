@@ -16,6 +16,7 @@
 #include "imgui_impl_glfw.h"
 #include "imgui_impl_opengl3.h"
 
+#include <cmath>
 #include <cstdio>
 #include <exception>
 #include <fstream>
@@ -75,6 +76,8 @@ bool setup_font(const char* font_path, float font_size) {
     ImGuiIO& io = ImGui::GetIO();
     const float base_size = font_size > 0.0f ? font_size : 18.0f;
 
+    // In 1.92 the base size lives on the style; global DPI scaling is applied
+    // separately through FontScaleDpi by ara_run().
     if (font_path != nullptr && *font_path != '\0') {
         if (!font_file_exists(font_path)) {
             set_error("font file does not exist or cannot be read");
@@ -85,13 +88,22 @@ bool setup_font(const char* font_path, float font_size) {
             set_error("could not load the requested font file");
             return false;
         }
+
+        ImGui::GetStyle().FontSizeBase = base_size;
     } else {
-        io.Fonts->AddFontDefault();
+        // The built-in font is ProggyClean, a pixel font drawn on a 13 px
+        // grid. Rendering it at any other size resamples the glyphs, so the
+        // default font keeps its native size instead of the custom-font
+        // default (18 px), which made it look blurry.
+        ImFont* font = io.Fonts->AddFontDefaultBitmap();
+        if (font == nullptr) {
+            set_error("could not load the default font");
+            return false;
+        }
+
+        ImGui::GetStyle().FontSizeBase = font->LegacySize;
     }
 
-    // In 1.92 the base size lives on the style; global DPI scaling is applied
-    // separately through FontScaleDpi by ara_run().
-    ImGui::GetStyle().FontSizeBase = base_size;
     return true;
 }
 
@@ -341,15 +353,6 @@ ARA_API int ara_run(
             return -1;
         }
 
-        // Scale both fonts and layout on high-DPI displays. The framebuffer
-        // scale itself is handled by the GLFW backend.
-        float dpi_scale = 1.0f;
-        glfwGetWindowContentScale(window, &dpi_scale, nullptr);
-        if (dpi_scale > 0.0f && dpi_scale != 1.0f) {
-            ImGui::GetStyle().ScaleAllSizes(dpi_scale);
-            ImGui::GetStyle().FontScaleDpi = dpi_scale;
-        }
-
         if (!ImGui_ImplGlfw_InitForOpenGL(window, true)) {
             set_error("ImGui_ImplGlfw_InitForOpenGL() failed");
             return -1;
@@ -361,6 +364,30 @@ ARA_API int ara_run(
             return -1;
         }
         resources.opengl_backend_initialized = true;
+
+        // Scale layout and fonts on high-DPI displays. The framebuffer scale
+        // itself is handled by the GLFW backend. ImGui's helper returns 1.0f
+        // where Retina density already comes from the framebuffer scale
+        // (macOS), so the scale is not applied twice.
+        float dpi_scale = ImGui_ImplGlfw_GetContentScaleForWindow(window);
+        if (!(dpi_scale > 0.0f)) {
+            dpi_scale = 1.0f;
+        }
+        if (dpi_scale != 1.0f) {
+            ImGui::GetStyle().ScaleAllSizes(dpi_scale);
+        }
+
+        // Snap the rasterized font height to whole physical pixels. A
+        // fractional height (13 * 1.25 = 16.25) resamples the glyphs and looks
+        // blurry, which defeats the point of the built-in pixel font.
+        const float font_base = ImGui::GetStyle().FontSizeBase;
+        if (font_base > 0.0f) {
+            float font_pixels = std::round(font_base * dpi_scale);
+            if (font_pixels < 1.0f) {
+                font_pixels = 1.0f;
+            }
+            ImGui::GetStyle().FontScaleDpi = font_pixels / font_base;
+        }
 
         while (glfwWindowShouldClose(window) == GLFW_FALSE) {
             glfwPollEvents();

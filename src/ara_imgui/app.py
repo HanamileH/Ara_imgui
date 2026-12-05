@@ -48,7 +48,9 @@ class App:
                 (also available as ``ara_imgui.themes``) or its name as a
                 string, for example ``themes.cherry`` or ``"cherry"``.
             font_path (str, optional): The path to the font file. Defaults to None, which loads the default font.
-            font_size (int, optional): The size of the font. Defaults to 18.
+            font_size (int, optional): The size of a custom font in pixels.
+                Defaults to 18. The built-in Dear ImGui pixel font keeps its
+                native 13 px size so that it stays pixel-aligned.
         """
         self.title = title
         self.width = width
@@ -69,7 +71,9 @@ class App:
             font_path (str, optional): The path to the font file. ``None``
                 keeps the font already configured on the app, or falls back
                 to the platform's default UI font.
-            font_size (int, optional): The size of the font. Defaults to 18.
+            font_size (int, optional): The size of a custom font in pixels.
+                Defaults to 18. Ignored for the built-in Dear ImGui font,
+                which always uses its native 13 px size.
         """
         if font_path is None:
             font_path = self.font_path
@@ -91,7 +95,11 @@ class App:
 
 
     def load_default_font(self):
-        """Loads the default imgui font for the application."""
+        """Loads the built-in Dear ImGui pixel font.
+
+        The font is rendered at its native 13 px size so that it stays
+        pixel-aligned; ``font_size`` does not apply to it.
+        """
         self.font_path = None
         self.font_size = 18
 

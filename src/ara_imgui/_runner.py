@@ -45,6 +45,9 @@ def run(
     (used by tests). ``terminate`` is called once after the loop, even when a
     callback raises.
 
+    ``font_size`` applies to a custom ``font_path`` only; without one the
+    built-in Dear ImGui pixel font keeps its native 13 px size.
+
     The loop must run on the process main thread on macOS. A Python exception
     raised by a callback stops the loop, tears the native window down and is
     re-raised unchanged.
