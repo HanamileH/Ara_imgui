@@ -1,7 +1,7 @@
 [project]
 name = "Ara_imgui"
-version = "2.1.0"
-description = "A simplified wrapper for Dear ImGui and GLFW"
+version = "3.0.0"
+description = "A minimalist, Dear ImGui-based framework for Python"
 readme = "README.md"
 authors = [{ name = "HanamileH", email = "hanamileh@gmail.com" }]
 license = "MIT"
