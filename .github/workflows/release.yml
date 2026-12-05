@@ -1,0 +1,287 @@
+name: Build release wheels
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+
+jobs:
+  windows:
+    name: Windows x86_64
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          architecture: x64
+
+      - name: Install build tools
+        run: python -m pip install --upgrade pip build setuptools wheel
+
+      - name: Fetch vendored sources
+        run: python tools/fetch_vendor.py
+
+      - name: Build native library
+        run: python tools/build_native.py --clean
+
+      - name: Build and check wheel
+        shell: pwsh
+        run: |
+          python tools/build_wheel.py --platform win_amd64 --no-isolation
+          $wheel = Get-ChildItem dist/*.whl | Select-Object -First 1
+          python tools/build_wheel.py --check $wheel.FullName --platform win_amd64
+
+      - name: Check runtime dependencies
+        uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Scan DLL imports
+        shell: pwsh
+        run: |
+          $dll = "src/ara_imgui/_native/ara_imgui.dll"
+          $imports = dumpbin /dependents $dll
+          $imports
+          $unexpected = $imports | Select-String -Pattern `
+            "MSVCP|VCRUNTIME|libstdc\+\+|libgcc|libwinpthread"
+          if ($unexpected) {
+            throw "unexpected runtime dependency: $unexpected"
+          }
+
+      - name: Upload wheel
+        uses: actions/upload-artifact@v4
+        with:
+          name: wheel-win_amd64
+          path: dist/*.whl
+          if-no-files-found: error
+
+  macos:
+    name: macOS universal2
+    runs-on: macos-14
+    timeout-minutes: 60
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install build tools
+        run: python -m pip install --upgrade pip build setuptools wheel
+
+      - name: Fetch vendored sources
+        run: python tools/fetch_vendor.py
+
+      - name: Build native library (universal2)
+        run: |
+          python tools/build_native.py \
+            --clean \
+            --osx-architectures "x86_64;arm64" \
+            --osx-deployment-target "11.0"
+
+      - name: Build and check wheel
+        run: |
+          python tools/build_wheel.py \
+            --platform macosx_11_0_universal2 \
+            --no-isolation
+          python tools/build_wheel.py \
+            --check "$(ls dist/*.whl)" \
+            --platform macosx_11_0_universal2
+
+      - name: Check runtime dependencies
+        run: |
+          dylib="src/ara_imgui/_native/ara_imgui.dylib"
+          lipo -archs "$dylib"
+          otool -L "$dylib"
+          if otool -L "$dylib" | grep -E '/(opt/homebrew|usr/local)/'; then
+            echo "unexpected non-system dependency" >&2
+            exit 1
+          fi
+
+      - name: Upload wheel
+        uses: actions/upload-artifact@v4
+        with:
+          name: wheel-macosx_11_0_universal2
+          path: dist/*.whl
+          if-no-files-found: error
+
+  linux:
+    name: Linux ${{ matrix.arch }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-latest
+            image: quay.io/pypa/manylinux2014_x86_64:latest
+            platform: manylinux_2_17_x86_64
+          # Free for public repositories. A private repository needs a
+          # self-hosted arm64 runner with the same label instead.
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+            image: quay.io/pypa/manylinux2014_aarch64:latest
+            platform: manylinux_2_17_aarch64
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Fetch vendored sources
+        run: python tools/fetch_vendor.py
+
+      - name: Build wheel in manylinux
+        run: |
+          docker run --rm \
+            -e HOME=/tmp \
+            -e HOST_UID="$(id -u)" \
+            -e HOST_GID="$(id -g)" \
+            -v "${GITHUB_WORKSPACE}:/work" \
+            -w /work \
+            "${{ matrix.image }}" \
+            /bin/bash -c '
+              set -euo pipefail
+              # GLFWs X11 backend needs four development packages that are
+              # not part of the PEP 599 manylinux dependency set.
+              yum -y install \
+                libXrandr-devel libXi-devel libXcursor-devel libXinerama-devel
+              trap "chown -R \"$HOST_UID:$HOST_GID\" dist src/ara_imgui/_native build 2>/dev/null || true" EXIT
+              /opt/python/cp313-cp313/bin/python -m venv /tmp/build
+              . /tmp/build/bin/activate
+              python -m pip install --upgrade pip
+              python -m pip install build setuptools wheel cmake auditwheel
+              python tools/build_native.py --clean
+              python tools/build_wheel.py \
+                --platform "${{ matrix.platform }}" \
+                --no-isolation
+              python tools/build_wheel.py \
+                --check "$(ls dist/*.whl)" \
+                --platform "${{ matrix.platform }}"
+              auditwheel show "$(ls dist/*.whl)"
+            '
+
+      - name: Check runtime dependencies
+        run: |
+          so="src/ara_imgui/_native/ara_imgui.so"
+          readelf -d "$so" | grep NEEDED
+          if readelf -d "$so" | grep -Eq 'libstdc\+\+|libgcc_s'; then
+            echo "libstdc++/libgcc_s must be linked statically" >&2
+            exit 1
+          fi
+
+      - name: Upload wheel
+        uses: actions/upload-artifact@v4
+        with:
+          name: wheel-${{ matrix.platform }}
+          path: dist/*.whl
+          if-no-files-found: error
+
+  test:
+    name: Install ${{ matrix.platform }}
+    needs:
+      - windows
+      - macos
+      - linux
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: win_amd64
+            runner: windows-latest
+            artifact: wheel-win_amd64
+          - platform: macosx_11_0_universal2
+            runner: macos-14
+            artifact: wheel-macosx_11_0_universal2
+          - platform: manylinux_2_17_x86_64
+            runner: ubuntu-latest
+            artifact: wheel-manylinux_2_17_x86_64
+          - platform: manylinux_2_17_aarch64
+            runner: ubuntu-24.04-arm
+            artifact: wheel-manylinux_2_17_aarch64
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Download wheel
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: dist
+
+      - name: Install and smoke-test (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $wheel = Get-ChildItem dist/*.whl | Select-Object -First 1
+          python tools/check_wheel_install.py $wheel.FullName --windowed
+
+      # The hosted macOS runner has no reliable OpenGL display; the dylib is
+      # still loaded and checked, but the hidden-window step is skipped.
+      - name: Install and smoke-test (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          python tools/check_wheel_install.py "$(ls dist/*.whl)"
+
+      - name: Install and smoke-test (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            xvfb libgl1 libgl1-mesa-dri libglx-mesa0 \
+            libx11-6 libxext6 libxrender1 \
+            libxrandr2 libxi6 libxcursor1 libxinerama1
+          xvfb-run -a \
+            python tools/check_wheel_install.py "$(ls dist/*.whl)" --windowed
+
+  publish:
+    name: Publish to PyPI
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: test
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/p/Ara_imgui
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Download all wheels
+        uses: actions/download-artifact@v4
+        with:
+          pattern: wheel-*
+          merge-multiple: true
+          path: dist
+
+      - name: Show artifacts
+        run: ls -l dist
+
+      - name: Publish
+        uses: pypa/gh-action-pypi-publish@release/v1

@@ -452,8 +452,38 @@ time — network access to download the pinned vendored sources.
 ```bash
 python tools/fetch_vendor.py        # download imgui, cimgui and GLFW
 python tools/build_native.py        # build src/ara_imgui/_native/ara_imgui.*
-python -m pip install -e .          # editable install of this checkout
+python -m pip install -e ".[dev]"   # editable install plus build helpers
 ```
+
+To build a distributable wheel, run the packaging helper after the native
+library exists:
+
+```bash
+python tools/build_wheel.py
+```
+
+It verifies that the native library matches the target architecture, builds the
+wheel through PEP 517 with the correct `py3-none-<platform>` tag, and inspects
+the archive before it can be published: the native library, license texts and
+platform tag must all be present. The result is written to `dist/`.
+
+On Linux, build inside a `manylinux_2_17` container or pass the tag explicitly,
+for example `--platform manylinux_2_17_x86_64`; a plain `linux_*` wheel is not
+accepted by PyPI. On macOS the release target is
+`--platform macosx_11_0_universal2`, and the dylib must contain both
+architectures. Only wheels are published for v1; the sdist has no native build
+hook and is not a supported installation path.
+
+To verify the wheel the way a user receives it:
+
+```bash
+python tools/check_wheel_install.py dist/*.whl --windowed
+```
+
+This installs the wheel into a fresh venv with no index access, imports it from
+outside the repository and creates a hidden window. The release workflow
+(`.github/workflows/release.yml`) runs this on every supported platform, builds
+the macOS universal2 and Linux manylinux wheels, and publishes on `v*` tags.
 
 `tools/generate_bindings.py` is only needed after changing the pinned cimgui
 version; the generated Python files are committed. Use
@@ -514,8 +544,9 @@ native backend. What to expect:
   are not included.
 - Docking core is enabled, but multi-viewport OS windows are disabled in v1.
 - No Jupyter, WebAssembly or mobile backends.
-- An sdist, if published, requires a compiler and the vendored sources; only
-  wheels are guaranteed to install without a toolchain.
+- An sdist is not part of the v1 release: it would need the vendored sources
+  and a native build hook. Only wheels are guaranteed to install without a
+  toolchain.
 
 ## License
 

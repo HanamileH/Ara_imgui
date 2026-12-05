@@ -6,8 +6,8 @@ pre-built library, and this CMake step is only needed for development.
 
 ## Status
 
-The migration to a self-contained ctypes backend is in progress. The current
-native library contains:
+The v1 migration to a self-contained ctypes backend is complete. The native
+library contains:
 
 * Dear ImGui 1.92.9 (docking) core;
 * the generated cimgui 1.92.9 C API;
@@ -104,6 +104,89 @@ Manual equivalent:
 cmake -S native -B build/native -DCMAKE_BUILD_TYPE=Release
 cmake --build build/native --config Release --parallel
 ```
+
+## Building and checking the wheel
+
+The wheel is platform-specific but Python-version-independent
+(`py3-none-win_amd64`, `py3-none-macosx_11_0_universal2`,
+`py3-none-manylinux_2_17_x86_64`). Install the packaging helper and run it from
+the repository root:
+
+```bash
+python -m pip install -e ".[dev]"   # installs the 'build' package
+python tools/build_wheel.py          # writes and validates dist/*.whl
+```
+
+`tools/build_wheel.py` refuses to build unless the native library exists and
+its architecture matches the target tag. It then runs the PEP 517 build and
+inspects the result: the wheel must contain `ara_imgui/_native/ara_imgui.*`,
+the four files from `LICENSES/`, no runtime `Requires-Dist`, and must stay under
+the 5 MiB release limit. `setup.py` supplies the custom `bdist_wheel` command
+that replaces `py3-none-any` with the real platform tag and marks the wheel as
+non-pure.
+
+To validate an already built artifact:
+
+```bash
+python tools/build_wheel.py --check dist/ara_imgui-3.0.0-py3-none-win_amd64.whl
+```
+
+Platform notes:
+
+* **Windows:** the tag is inferred from the host architecture
+  (`win_amd64`; `win_arm64` is not part of v1).
+* **macOS:** the release target is
+  `--platform macosx_11_0_universal2`; the dylib must contain both `x86_64` and
+  `arm64` slices (`CMAKE_OSX_ARCHITECTURES="arm64;x86_64"`).
+* **Linux:** build inside a `manylinux_2_17` container, or pass
+  `--platform manylinux_2_17_x86_64` explicitly. A plain `linux_*` wheel is not
+  accepted by PyPI. The release build uses `GLFW_BUILD_WAYLAND=OFF` and links
+  `libstdc++`/`libgcc` statically, so the wheel only needs the system X11/GL
+  libraries.
+
+To run the same clean-install gate as CI locally:
+
+```bash
+python tools/check_wheel_install.py dist/ara_imgui-3.0.0-py3-none-win_amd64.whl
+python tools/check_wheel_install.py dist/*.whl --windowed   # also opens a hidden window
+```
+
+The checker creates a temporary venv, installs the wheel with
+`--no-index --no-deps`, imports it from outside the repository, and verifies
+that the native library loads, `imgui_bundle` is absent and the metadata has no
+runtime dependencies. On Linux run the windowed form under `xvfb-run`.
+
+Only wheels are published for v1. The sdist has no native build hook; it is not
+a supported installation path.
+
+## Release automation
+
+[`.github/workflows/release.yml`](../.github/workflows/release.yml) builds and
+verifies the four supported wheels. Pushing a tag matching `v*` publishes them
+to PyPI; `workflow_dispatch` builds and tests the wheels without publishing.
+
+| Job | Runner | Output |
+| --- | --- | --- |
+| Windows x86_64 | `windows-latest` | `py3-none-win_amd64` |
+| macOS universal2 | `macos-14` (arm64) | `py3-none-macosx_11_0_universal2` |
+| Linux x86_64 | `ubuntu-latest` + `manylinux2014_x86_64` | `py3-none-manylinux_2_17_x86_64` |
+| Linux aarch64 | `ubuntu-24.04-arm` + `manylinux2014_aarch64` | `py3-none-manylinux_2_17_aarch64` |
+
+The build jobs fetch the pinned `vendor/` sources, compile the native library,
+run `tools/build_wheel.py`, scan the resulting binary for unexpected runtime
+dependencies (`dumpbin`, `otool -L`, `readelf -d`) and upload the wheel. A
+separate matrix downloads each wheel and runs
+`tools/check_wheel_install.py` on a native runner: Windows and Linux also open
+a hidden window (under `xvfb-run` on Linux), while macOS checks that the
+universal dylib loads because hosted macOS runners have no reliable OpenGL
+display.
+
+Publishing uses PyPI trusted publishing, so no API token is stored in the
+repository. Configure a trusted publisher on PyPI with:
+
+* workflow: `release.yml`;
+* environment: `pypi`;
+* repository and tag/branch policy matching the release tags.
 
 ## Verifying the build
 

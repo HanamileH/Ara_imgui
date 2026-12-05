@@ -5,23 +5,37 @@ description = "A minimalist, Dear ImGui-based framework for Python"
 readme = "README.md"
 authors = [{ name = "HanamileH", email = "hanamileh@gmail.com" }]
 license = "MIT"
+license-files = ["LICENSES/*"]
 
 dependencies = []
 requires-python = ">=3.10"
 
 [project.optional-dependencies]
 # Development only: the differential tests compare against the old binding.
-dev = ["imgui_bundle>=1.92.0"]
+dev = [
+    "build>=1.2",
+    "imgui_bundle>=1.92.0",
+    "tomli>=2.0; python_version < '3.11'",
+]
 
 [project.urls]
 Homepage = "https://github.com/hanamileh/Ara_imgui"
 
 [tool.setuptools.package-data]
-ara_imgui = ["py.typed", "*.pyi"]
+# The ctypes backend is a plain shared library; it is not a Python extension
+# module, so it must be listed as package data for the wheel to contain it.
+ara_imgui = [
+    "py.typed",
+    "*.pyi",
+    "_native/*.dll",
+    "_native/*.so",
+    "_native/*.dylib",
+]
 
 [tool.ruff]
 exclude = ["src/ara_imgui/_generated"]
 
 [build-system]
-requires = ["setuptools", "wheel"]
+# PEP 639 license-files support requires setuptools >= 77.
+requires = ["setuptools>=77", "wheel"]
 build-backend = "setuptools.build_meta"

@@ -11,6 +11,7 @@ Examples::
     python tools/build_native.py
     python tools/build_native.py --clean
     python tools/build_native.py --config Debug --verbose
+    python tools/build_native.py --osx-architectures "x86_64;arm64"
 """
 
 from __future__ import annotations
@@ -20,8 +21,8 @@ import os
 import shutil
 import subprocess
 import sys
+from collections.abc import Iterable
 from pathlib import Path
-from typing import Iterable
 
 ROOT = Path(__file__).resolve().parents[1]
 NATIVE_DIR = ROOT / "native"
@@ -162,11 +163,41 @@ def _require_vendor() -> None:
         )
 
 
+def platform_cmake_args(
+    *,
+    osx_architectures: str | None,
+    osx_deployment_target: str | None,
+    host_platform: str = sys.platform,
+) -> list[str]:
+    """Return the CMake cache arguments needed by the platform build.
+
+    ``CMAKE_OSX_ARCHITECTURES`` is how the macOS release wheel gets both
+    slices; the deployment target is pinned to the same macOS version that the
+    wheel tag advertises. Both options are macOS-only so a typo in a Windows or
+    Linux build fails loudly instead of being silently ignored by CMake.
+    """
+    options: list[str] = []
+    if osx_architectures:
+        if host_platform != "darwin":
+            raise SystemExit(
+                "--osx-architectures is only supported when building on macOS"
+            )
+        options.append(f"-DCMAKE_OSX_ARCHITECTURES={osx_architectures}")
+    if osx_deployment_target:
+        if host_platform != "darwin":
+            raise SystemExit(
+                "--osx-deployment-target is only supported when building on macOS"
+            )
+        options.append(f"-DCMAKE_OSX_DEPLOYMENT_TARGET={osx_deployment_target}")
+    return options
+
+
 def build(
     build_dir: Path,
     config: str,
     clean: bool,
     verbose: bool,
+    extra_cmake_args: list[str] | None = None,
 ) -> Path:
     _require_vendor()
     cmake = find_cmake()
@@ -183,6 +214,7 @@ def build(
         "-B",
         str(build_dir),
         f"-DCMAKE_BUILD_TYPE={config}",
+        *(extra_cmake_args or []),
     ]
     _run(configure, verbose)
 
@@ -230,9 +262,32 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="Show full CMake output",
     )
+    parser.add_argument(
+        "--osx-architectures",
+        metavar="ARCHS",
+        help=(
+            "macOS only: CMAKE_OSX_ARCHITECTURES, e.g. 'x86_64;arm64' for "
+            "the universal2 release build"
+        ),
+    )
+    parser.add_argument(
+        "--osx-deployment-target",
+        metavar="VERSION",
+        help="macOS only: CMAKE_OSX_DEPLOYMENT_TARGET (the release uses 11.0)",
+    )
     args = parser.parse_args(argv)
 
-    output = build(args.build_dir, args.config, args.clean, args.verbose)
+    extra_cmake_args = platform_cmake_args(
+        osx_architectures=args.osx_architectures,
+        osx_deployment_target=args.osx_deployment_target,
+    )
+    output = build(
+        args.build_dir,
+        args.config,
+        args.clean,
+        args.verbose,
+        extra_cmake_args,
+    )
     print(f"Built {output}")
     return 0
 

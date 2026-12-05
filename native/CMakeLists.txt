@@ -2,6 +2,15 @@ cmake_minimum_required(VERSION 3.24)
 
 project(ara_imgui_native LANGUAGES C CXX)
 
+# The release wheel is tagged macosx_11_0_universal2. Pin the deployment
+# target for every target created below (including the vendored GLFW and its
+# Objective-C sources). Callers can still override it with
+# -DCMAKE_OSX_DEPLOYMENT_TARGET=...
+if(APPLE AND NOT CMAKE_OSX_DEPLOYMENT_TARGET)
+    set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING
+        "Minimum supported macOS version" FORCE)
+endif()
+
 # GLFW's Cocoa backend is written in Objective-C.
 if(APPLE)
     enable_language(OBJC)
@@ -42,6 +51,10 @@ set(GLFW_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
 set(GLFW_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 set(GLFW_BUILD_DOCS OFF CACHE BOOL "" FORCE)
 set(GLFW_INSTALL OFF CACHE BOOL "" FORCE)
+# Linux v1 uses the X11/GLX path. The Wayland backend would add libwayland and
+# xkbcommon to the wheel's system-library set for no benefit here.
+set(GLFW_BUILD_X11 ON CACHE BOOL "" FORCE)
+set(GLFW_BUILD_WAYLAND OFF CACHE BOOL "" FORCE)
 add_subdirectory("${ARA_VENDOR}/glfw" "${CMAKE_BINARY_DIR}/glfw" EXCLUDE_FROM_ALL)
 
 find_package(OpenGL REQUIRED)
@@ -72,6 +85,14 @@ if(MINGW)
         -static-libgcc
         -static-libstdc++
         -static
+    )
+elseif(UNIX AND NOT APPLE AND CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+    # manylinux images use GCC. The wheel must not require libstdc++ or
+    # libgcc_s from the target system, both because the ABI version would vary
+    # between distros and because the release contract forbids it.
+    target_link_options(ara_imgui PRIVATE
+        -static-libgcc
+        -static-libstdc++
     )
 endif()
 
