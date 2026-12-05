@@ -124,6 +124,13 @@ target_compile_definitions(ara_imgui PRIVATE
     IMGUI_USER_CONFIG="${CMAKE_CURRENT_SOURCE_DIR}/imconfig.h"
 )
 
+# macOS still ships OpenGL, but marks every entry point deprecated. The
+# OpenGL3 backend is intentional in v1, and shim.cpp is built with -Werror, so
+# silence the declarations Apple itself provides for this case.
+if(APPLE)
+    target_compile_definitions(ara_imgui PRIVATE GL_SILENCE_DEPRECATION)
+endif()
+
 set_target_properties(ara_imgui PROPERTIES
     PREFIX ""
     OUTPUT_NAME "ara_imgui"
