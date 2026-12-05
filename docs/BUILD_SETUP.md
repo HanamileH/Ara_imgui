@@ -179,10 +179,11 @@ The build jobs fetch the pinned `vendor/` sources, compile the native library,
 run `tools/build_wheel.py`, scan the resulting binary for unexpected runtime
 dependencies (`dumpbin`, `otool -L`, `readelf -d`) and upload the wheel. A
 separate matrix downloads each wheel and runs
-`tools/check_wheel_install.py` on a native runner: Windows and Linux also open
-a hidden window (under `xvfb-run` on Linux), while macOS checks that the
-universal dylib loads because hosted macOS runners have no reliable OpenGL
-display.
+`tools/check_wheel_install.py` on a native runner. Linux also opens a hidden
+window under `xvfb-run` with Mesa; Windows and macOS load the native library
+and check the version but skip the window because the hosted runners have no
+usable OpenGL driver/display. The windowed path can be checked locally with
+`--windowed`.
 
 Publishing uses PyPI trusted publishing, so no API token is stored in the
 repository. Configure a trusted publisher on PyPI with:

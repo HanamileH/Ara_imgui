@@ -239,12 +239,15 @@ jobs:
           name: ${{ matrix.artifact }}
           path: dist
 
+      # The hosted Windows runner has no OpenGL driver. The native DLL is
+      # still loaded and checked; the hidden-window path is covered by the
+      # Linux xvfb job and by a local Windows run.
       - name: Install and smoke-test (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
           $wheel = Get-ChildItem dist/*.whl | Select-Object -First 1
-          python tools/check_wheel_install.py $wheel.FullName --windowed
+          python tools/check_wheel_install.py $wheel.FullName
 
       # The hosted macOS runner has no reliable OpenGL display; the dylib is
       # still loaded and checked, but the hidden-window step is skipped.

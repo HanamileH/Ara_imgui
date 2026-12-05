@@ -101,3 +101,4 @@ def test_cmake_pins_release_linkage() -> None:
     assert '"11.0"' in text
     assert "_GNU_SOURCE" in text
     assert "GL_SILENCE_DEPRECATION" in text
+    assert "OpenGL_GL_PREFERENCE LEGACY" in text

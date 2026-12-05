@@ -64,6 +64,13 @@ set(GLFW_BUILD_X11 ON CACHE BOOL "" FORCE)
 set(GLFW_BUILD_WAYLAND OFF CACHE BOOL "" FORCE)
 add_subdirectory("${ARA_VENDOR}/glfw" "${CMAKE_BINARY_DIR}/glfw" EXCLUDE_FROM_ALL)
 
+# manylinux whitelists the legacy libGL.so.1, not the GLVND libOpenGL.so.0.
+# CMake's CMP0072 defaults to GLVND, so ask for the legacy GL library
+# explicitly on Linux; otherwise a wheel built in the container cannot be
+# loaded on a stock Ubuntu runner.
+if(UNIX AND NOT APPLE)
+    set(OpenGL_GL_PREFERENCE LEGACY)
+endif()
 find_package(OpenGL REQUIRED)
 
 # ---------------------------------------------------------------------------
