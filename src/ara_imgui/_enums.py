@@ -1,20 +1,25 @@
 """Public spellings of the generated cimgui enum groups.
 
-The generator keeps the C member names (``ImGuiWindowFlags_NoTitleBar``).
-The public Ara_imgui API has always used the ``imgui_bundle`` spellings
-(``WindowFlags_.no_title_bar``), so this module adds those aliases to the
-generated classes instead of duplicating the values.
+The generator keeps the C member names (``ImGuiWindowFlags_NoTitleBar``) and
+emits the ``imgui_bundle`` spellings (``WindowFlags_.no_title_bar``) as real
+members of the generated ``IntFlag`` classes. Keeping the aliases in the class
+body is what makes them visible to type checkers and IDE completion; this
+module only re-exports the classes under the public unabbreviated names.
 
-Aliases are installed once, at import time, on the generated ``IntFlag``
-classes. ``flags.window`` and the future ``imgui.WindowFlags_`` therefore refer
-to the same class.
+``_public_enum`` still installs a missing alias at import time, so an older or
+hand-edited generated module keeps working, but the generated file already
+contains every alias.
 """
 
 from __future__ import annotations
 
 import re
+from enum import Enum
+from typing import TypeVar
 
 from ._generated import enums as _enums
+
+_E = TypeVar("_E", bound=Enum)
 
 __all__ = [
     "GROUPS",
@@ -58,18 +63,13 @@ def _snake_case(name: str) -> str:
     return name.lower()
 
 
-def _public_enum(class_name: str) -> type:
+def _public_enum(enum_class: type[_E]) -> type[_E]:
     """Return a generated enum class with snake_case member aliases."""
-    enum_class = getattr(_enums, class_name)
     # Generated class names already end with ``_`` (``ImGuiWindowFlags_``),
     # and so do their C member names.
-    prefix = class_name
+    prefix = enum_class.__name__
     for member_name, member in enum_class.__members__.items():
-        short = (
-            member_name[len(prefix) :]
-            if member_name.startswith(prefix)
-            else member_name
-        )
+        short = member_name.removeprefix(prefix)
         alias = _snake_case(short)
         if alias and not hasattr(enum_class, alias):
             setattr(enum_class, alias, member)
@@ -116,36 +116,36 @@ GROUPS: dict[str, str] = {
 }
 
 # Public names without the ``ImGui`` prefix, matching imgui_bundle's classes.
-WindowFlags_ = _public_enum("ImGuiWindowFlags_")
-ChildFlags_ = _public_enum("ImGuiChildFlags_")
-PopupFlags_ = _public_enum("ImGuiPopupFlags_")
-ButtonFlags_ = _public_enum("ImGuiButtonFlags_")
-ComboFlags_ = _public_enum("ImGuiComboFlags_")
-InputFlags_ = _public_enum("ImGuiInputFlags_")
-InputTextFlags_ = _public_enum("ImGuiInputTextFlags_")
-ItemFlags_ = _public_enum("ImGuiItemFlags_")
-ListClipperFlags_ = _public_enum("ImGuiListClipperFlags_")
-MultiSelectFlags_ = _public_enum("ImGuiMultiSelectFlags_")
-SelectableFlags_ = _public_enum("ImGuiSelectableFlags_")
-SliderFlags_ = _public_enum("ImGuiSliderFlags_")
-TreeNodeFlags_ = _public_enum("ImGuiTreeNodeFlags_")
-TableFlags_ = _public_enum("ImGuiTableFlags_")
-TableColumnFlags_ = _public_enum("ImGuiTableColumnFlags_")
-TableRowFlags_ = _public_enum("ImGuiTableRowFlags_")
-TabBarFlags_ = _public_enum("ImGuiTabBarFlags_")
-TabItemFlags_ = _public_enum("ImGuiTabItemFlags_")
-ConfigFlags_ = _public_enum("ImGuiConfigFlags_")
-FocusedFlags_ = _public_enum("ImGuiFocusedFlags_")
-HoveredFlags_ = _public_enum("ImGuiHoveredFlags_")
-DragDropFlags_ = _public_enum("ImGuiDragDropFlags_")
-ColorEditFlags_ = _public_enum("ImGuiColorEditFlags_")
-DockNodeFlags_ = _public_enum("ImGuiDockNodeFlags_")
-ViewportFlags_ = _public_enum("ImGuiViewportFlags_")
-BackendFlags_ = _public_enum("ImGuiBackendFlags_")
-ImDrawFlags_ = _public_enum("ImDrawFlags_")
-ImDrawListFlags_ = _public_enum("ImDrawListFlags_")
-FontFlags_ = _public_enum("ImFontFlags_")
-FontAtlasFlags_ = _public_enum("ImFontAtlasFlags_")
+WindowFlags_ = _public_enum(_enums.ImGuiWindowFlags_)
+ChildFlags_ = _public_enum(_enums.ImGuiChildFlags_)
+PopupFlags_ = _public_enum(_enums.ImGuiPopupFlags_)
+ButtonFlags_ = _public_enum(_enums.ImGuiButtonFlags_)
+ComboFlags_ = _public_enum(_enums.ImGuiComboFlags_)
+InputFlags_ = _public_enum(_enums.ImGuiInputFlags_)
+InputTextFlags_ = _public_enum(_enums.ImGuiInputTextFlags_)
+ItemFlags_ = _public_enum(_enums.ImGuiItemFlags_)
+ListClipperFlags_ = _public_enum(_enums.ImGuiListClipperFlags_)
+MultiSelectFlags_ = _public_enum(_enums.ImGuiMultiSelectFlags_)
+SelectableFlags_ = _public_enum(_enums.ImGuiSelectableFlags_)
+SliderFlags_ = _public_enum(_enums.ImGuiSliderFlags_)
+TreeNodeFlags_ = _public_enum(_enums.ImGuiTreeNodeFlags_)
+TableFlags_ = _public_enum(_enums.ImGuiTableFlags_)
+TableColumnFlags_ = _public_enum(_enums.ImGuiTableColumnFlags_)
+TableRowFlags_ = _public_enum(_enums.ImGuiTableRowFlags_)
+TabBarFlags_ = _public_enum(_enums.ImGuiTabBarFlags_)
+TabItemFlags_ = _public_enum(_enums.ImGuiTabItemFlags_)
+ConfigFlags_ = _public_enum(_enums.ImGuiConfigFlags_)
+FocusedFlags_ = _public_enum(_enums.ImGuiFocusedFlags_)
+HoveredFlags_ = _public_enum(_enums.ImGuiHoveredFlags_)
+DragDropFlags_ = _public_enum(_enums.ImGuiDragDropFlags_)
+ColorEditFlags_ = _public_enum(_enums.ImGuiColorEditFlags_)
+DockNodeFlags_ = _public_enum(_enums.ImGuiDockNodeFlags_)
+ViewportFlags_ = _public_enum(_enums.ImGuiViewportFlags_)
+BackendFlags_ = _public_enum(_enums.ImGuiBackendFlags_)
+ImDrawFlags_ = _public_enum(_enums.ImDrawFlags_)
+ImDrawListFlags_ = _public_enum(_enums.ImDrawListFlags_)
+FontFlags_ = _public_enum(_enums.ImFontFlags_)
+FontAtlasFlags_ = _public_enum(_enums.ImFontAtlasFlags_)
 
 # ``_public_enum`` returns the generated class, whose ``__name__`` still has
 # the ``ImGui`` prefix. Keep the mapping explicit for callers that need both.

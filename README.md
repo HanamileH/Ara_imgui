@@ -190,6 +190,10 @@ ImGui, and the original spellings (`imgui.InputTextFlags_`) also continue to
 work.
 You can still import flags from `imgui` if you wish.
 
+The group members are declared directly on the enum classes, so editors and
+type checkers complete a whole group: after typing `flags.slider.`, VS Code
+(Pylance) suggests `logarithmic`, `no_input`, and the other slider flags.
+
 ### Context managers
 
 `imgui.child()`, `imgui.table()`, and `imgui.tree()` can be used as context

@@ -115,6 +115,23 @@ class ImDrawFlags_(enum.IntFlag):
     ImDrawFlags_Closed = 512
     ImDrawFlags_InvalidMask_ = -2147483633
 
+    # snake_case aliases for the public spellings
+    none = 0
+    round_corners_top_left = 16
+    round_corners_top_right = 32
+    round_corners_bottom_left = 64
+    round_corners_bottom_right = 128
+    round_corners_none = 256
+    round_corners_all = 240
+    round_corners_default_ = 240
+    round_corners_top = 48
+    round_corners_bottom = 192
+    round_corners_left = 80
+    round_corners_right = 160
+    round_corners_mask_ = 496
+    closed = 512
+    invalid_mask_ = -2147483633
+
 class ImDrawListFlags_(enum.IntFlag):
     ImDrawListFlags_None = 0
     ImDrawListFlags_AntiAliasedLines = 1
@@ -122,6 +139,14 @@ class ImDrawListFlags_(enum.IntFlag):
     ImDrawListFlags_AntiAliasedFill = 4
     ImDrawListFlags_AllowVtxOffset = 8
     ImDrawListFlags_TextNoPixelSnap = 16
+
+    # snake_case aliases for the public spellings
+    none = 0
+    anti_aliased_lines = 1
+    anti_aliased_lines_use_tex = 2
+    anti_aliased_fill = 4
+    allow_vtx_offset = 8
+    text_no_pixel_snap = 16
 
 class ImDrawTextFlags_(enum.IntFlag):
     ImDrawTextFlags_None = 0
@@ -135,12 +160,25 @@ class ImFontAtlasFlags_(enum.IntFlag):
     ImFontAtlasFlags_NoMouseCursors = 2
     ImFontAtlasFlags_NoBakedLines = 4
 
+    # snake_case aliases for the public spellings
+    none = 0
+    no_power_of_two_height = 1
+    no_mouse_cursors = 2
+    no_baked_lines = 4
+
 class ImFontFlags_(enum.IntFlag):
     ImFontFlags_None = 0
     ImFontFlags_NoLoadError = 2
     ImFontFlags_NoLoadGlyphs = 4
     ImFontFlags_LockBakedSizes = 8
     ImFontFlags_ImplicitRefSize = 16
+
+    # snake_case aliases for the public spellings
+    none = 0
+    no_load_error = 2
+    no_load_glyphs = 4
+    lock_baked_sizes = 8
+    implicit_ref_size = 16
 
 class ImGuiActivateFlags_(enum.IntFlag):
     ImGuiActivateFlags_None = 0
@@ -167,6 +205,18 @@ class ImGuiBackendFlags_(enum.IntFlag):
     ImGuiBackendFlags_PlatformHasViewports = 2048
     ImGuiBackendFlags_HasMouseHoveredViewport = 4096
     ImGuiBackendFlags_HasParentViewport = 8192
+
+    # snake_case aliases for the public spellings
+    none = 0
+    has_gamepad = 1
+    has_mouse_cursors = 2
+    has_set_mouse_pos = 4
+    renderer_has_vtx_offset = 8
+    renderer_has_textures = 16
+    renderer_has_viewports = 1024
+    platform_has_viewports = 2048
+    has_mouse_hovered_viewport = 4096
+    has_parent_viewport = 8192
 
 class ImGuiButtonFlagsPrivate_(enum.IntEnum):
     ImGuiButtonFlags_PressedOnClick = 16
@@ -196,6 +246,15 @@ class ImGuiButtonFlags_(enum.IntFlag):
     ImGuiButtonFlags_EnableNav = 8
     ImGuiButtonFlags_AllowOverlap = 4096
 
+    # snake_case aliases for the public spellings
+    none = 0
+    mouse_button_left = 1
+    mouse_button_right = 2
+    mouse_button_middle = 4
+    mouse_button_mask_ = 7
+    enable_nav = 8
+    allow_overlap = 4096
+
 class ImGuiChildFlags_(enum.IntFlag):
     ImGuiChildFlags_None = 0
     ImGuiChildFlags_Borders = 1
@@ -207,6 +266,18 @@ class ImGuiChildFlags_(enum.IntFlag):
     ImGuiChildFlags_AlwaysAutoResize = 64
     ImGuiChildFlags_FrameStyle = 128
     ImGuiChildFlags_NavFlattened = 256
+
+    # snake_case aliases for the public spellings
+    none = 0
+    borders = 1
+    always_use_window_padding = 2
+    resize_x = 4
+    resize_y = 8
+    auto_resize_x = 16
+    auto_resize_y = 32
+    always_auto_resize = 64
+    frame_style = 128
+    nav_flattened = 256
 
 class ImGuiCol_(enum.IntEnum):
     ImGuiCol_Text = 0
@@ -309,6 +380,41 @@ class ImGuiColorEditFlags_(enum.IntFlag):
     ImGuiColorEditFlags_PickerMask_ = 100663296
     ImGuiColorEditFlags_InputMask_ = 805306368
 
+    # snake_case aliases for the public spellings
+    none = 0
+    no_alpha = 2
+    no_picker = 4
+    no_options = 8
+    no_small_preview = 16
+    no_inputs = 32
+    no_tooltip = 64
+    no_label = 128
+    no_side_preview = 256
+    no_drag_drop = 512
+    no_border = 1024
+    no_color_markers = 2048
+    alpha_opaque = 4096
+    alpha_no_bg = 8192
+    alpha_preview_half = 16384
+    alpha_bar = 262144
+    hdr = 524288
+    display_rgb = 1048576
+    display_hsv = 2097152
+    display_hex = 4194304
+    uint8 = 8388608
+    float = 16777216
+    picker_hue_bar = 33554432
+    picker_hue_wheel = 67108864
+    picker_no_rotate = 134217728
+    input_rgb = 268435456
+    input_hsv = 536870912
+    default_options_ = 311427072
+    alpha_mask_ = 28674
+    display_mask_ = 7340032
+    data_type_mask_ = 25165824
+    picker_mask_ = 100663296
+    input_mask_ = 805306368
+
 class ImGuiComboFlagsPrivate_(enum.IntEnum):
     ImGuiComboFlags_CustomPreview = 1048576
 
@@ -323,6 +429,18 @@ class ImGuiComboFlags_(enum.IntFlag):
     ImGuiComboFlags_NoPreview = 64
     ImGuiComboFlags_WidthFitPreview = 128
     ImGuiComboFlags_HeightMask_ = 30
+
+    # snake_case aliases for the public spellings
+    none = 0
+    popup_align_left = 1
+    height_small = 2
+    height_regular = 4
+    height_large = 8
+    height_largest = 16
+    no_arrow_button = 32
+    no_preview = 64
+    width_fit_preview = 128
+    height_mask_ = 30
 
 class ImGuiCond_(enum.IntEnum):
     ImGuiCond_None = 0
@@ -342,6 +460,18 @@ class ImGuiConfigFlags_(enum.IntFlag):
     ImGuiConfigFlags_ViewportsEnable = 1024
     ImGuiConfigFlags_IsSRGB = 1048576
     ImGuiConfigFlags_IsTouchScreen = 2097152
+
+    # snake_case aliases for the public spellings
+    none = 0
+    nav_enable_keyboard = 1
+    nav_enable_gamepad = 2
+    no_mouse = 16
+    no_mouse_cursor_change = 32
+    no_keyboard = 64
+    docking_enable = 128
+    viewports_enable = 1024
+    is_srgb = 1048576
+    is_touch_screen = 2097152
 
 class ImGuiContextHookType(enum.IntEnum):
     ImGuiContextHookType_NewFramePre = 0
@@ -437,6 +567,16 @@ class ImGuiDockNodeFlags_(enum.IntFlag):
     ImGuiDockNodeFlags_AutoHideTabBar = 64
     ImGuiDockNodeFlags_NoUndocking = 128
 
+    # snake_case aliases for the public spellings
+    none = 0
+    keep_alive_only = 1
+    no_docking_over_central_node = 4
+    passthru_central_node = 8
+    no_docking_split = 16
+    no_resize = 32
+    auto_hide_tab_bar = 64
+    no_undocking = 128
+
 class ImGuiDockNodeState(enum.IntEnum):
     ImGuiDockNodeState_Unknown = 0
     ImGuiDockNodeState_HostWindowHiddenBecauseSingleWindow = 1
@@ -459,6 +599,22 @@ class ImGuiDragDropFlags_(enum.IntFlag):
     ImGuiDragDropFlags_AcceptDrawAsHovered = 8192
     ImGuiDragDropFlags_AcceptPeekOnly = 3072
 
+    # snake_case aliases for the public spellings
+    none = 0
+    source_no_preview_tooltip = 1
+    source_no_disable_hover = 2
+    source_no_hold_to_open_others = 4
+    source_allow_null_id = 8
+    source_extern = 16
+    payload_auto_expire = 32
+    payload_no_cross_context = 64
+    payload_no_cross_process = 128
+    accept_before_delivery = 1024
+    accept_no_draw_default_rect = 2048
+    accept_no_preview_tooltip = 4096
+    accept_draw_as_hovered = 8192
+    accept_peek_only = 3072
+
 class ImGuiFocusRequestFlags_(enum.IntFlag):
     ImGuiFocusRequestFlags_None = 0
     ImGuiFocusRequestFlags_RestoreFocusedChild = 1
@@ -472,6 +628,15 @@ class ImGuiFocusedFlags_(enum.IntFlag):
     ImGuiFocusedFlags_NoPopupHierarchy = 8
     ImGuiFocusedFlags_DockHierarchy = 16
     ImGuiFocusedFlags_RootAndChildWindows = 3
+
+    # snake_case aliases for the public spellings
+    none = 0
+    child_windows = 1
+    root_window = 2
+    any_window = 4
+    no_popup_hierarchy = 8
+    dock_hierarchy = 16
+    root_and_child_windows = 3
 
 class ImGuiFreeTypeLoaderFlags_(enum.IntFlag):
     ImGuiFreeTypeLoaderFlags_NoHinting = 1
@@ -512,6 +677,29 @@ class ImGuiHoveredFlags_(enum.IntFlag):
     ImGuiHoveredFlags_DelayShort = 32768
     ImGuiHoveredFlags_DelayNormal = 65536
     ImGuiHoveredFlags_NoSharedDelay = 131072
+
+    # snake_case aliases for the public spellings
+    none = 0
+    child_windows = 1
+    root_window = 2
+    any_window = 4
+    no_popup_hierarchy = 8
+    dock_hierarchy = 16
+    allow_when_blocked_by_popup = 32
+    allow_when_blocked_by_active_item = 128
+    allow_when_overlapped_by_item = 256
+    allow_when_overlapped_by_window = 512
+    allow_when_disabled = 1024
+    no_nav_override = 2048
+    allow_when_overlapped = 768
+    rect_only = 928
+    root_and_child_windows = 3
+    for_tooltip = 4096
+    stationary = 8192
+    delay_none = 16384
+    delay_short = 32768
+    delay_normal = 65536
+    no_shared_delay = 131072
 
 class ImGuiInputEventType(enum.IntEnum):
     ImGuiInputEventType_None = 0
@@ -563,6 +751,19 @@ class ImGuiInputFlags_(enum.IntFlag):
     ImGuiInputFlags_RouteFromRootWindow = 131072
     ImGuiInputFlags_Tooltip = 262144
 
+    # snake_case aliases for the public spellings
+    none = 0
+    repeat = 1
+    route_active = 1024
+    route_focused = 2048
+    route_global = 4096
+    route_always = 8192
+    route_over_focused = 16384
+    route_over_active = 32768
+    route_unless_bg_focused = 65536
+    route_from_root_window = 131072
+    tooltip = 262144
+
 class ImGuiInputSource(enum.IntEnum):
     ImGuiInputSource_None = 0
     ImGuiInputSource_Mouse = 1
@@ -605,6 +806,34 @@ class ImGuiInputTextFlags_(enum.IntFlag):
     ImGuiInputTextFlags_CallbackEdit = 8388608
     ImGuiInputTextFlags_WordWrap = 16777216
 
+    # snake_case aliases for the public spellings
+    none = 0
+    chars_decimal = 1
+    chars_hexadecimal = 2
+    chars_scientific = 4
+    chars_uppercase = 8
+    chars_no_blank = 16
+    allow_tab_input = 32
+    enter_returns_true = 64
+    escape_clears_all = 128
+    ctrl_enter_for_new_line = 256
+    read_only = 512
+    password = 1024
+    always_overwrite = 2048
+    auto_select_all = 4096
+    parse_empty_ref_val = 8192
+    display_empty_ref_val = 16384
+    no_horizontal_scroll = 32768
+    no_undo_redo = 65536
+    elide_left = 131072
+    callback_completion = 262144
+    callback_history = 524288
+    callback_always = 1048576
+    callback_char_filter = 2097152
+    callback_resize = 4194304
+    callback_edit = 8388608
+    word_wrap = 16777216
+
 class ImGuiItemFlagsPrivate_(enum.IntEnum):
     ImGuiItemFlags_ReadOnly = 2048
     ImGuiItemFlags_MixedValue = 4096
@@ -630,6 +859,19 @@ class ImGuiItemFlags_(enum.IntFlag):
     ImGuiItemFlags_LiveEditOnInputText = 128
     ImGuiItemFlags_LiveEditOnInputScalar = 256
     ImGuiItemFlags_LiveEditOnInput = 384
+
+    # snake_case aliases for the public spellings
+    none = 0
+    no_tab_stop = 1
+    no_nav = 2
+    no_nav_default_focus = 4
+    button_repeat = 8
+    auto_close_popups = 16
+    allow_duplicate_id = 32
+    disabled = 64
+    live_edit_on_input_text = 128
+    live_edit_on_input_scalar = 256
+    live_edit_on_input = 384
 
 class ImGuiItemStatusFlags_(enum.IntFlag):
     ImGuiItemStatusFlags_None = 0
@@ -823,6 +1065,10 @@ class ImGuiListClipperFlags_(enum.IntFlag):
     ImGuiListClipperFlags_None = 0
     ImGuiListClipperFlags_NoSetTableRowCounters = 1
 
+    # snake_case aliases for the public spellings
+    none = 0
+    no_set_table_row_counters = 1
+
 class ImGuiLocKey(enum.IntEnum):
     ImGuiLocKey_VersionStr = 0
     ImGuiLocKey_TableSizeOne = 1
@@ -902,6 +1148,29 @@ class ImGuiMultiSelectFlags_(enum.IntFlag):
     ImGuiMultiSelectFlags_NoSelectOnRightClick = 131072
     ImGuiMultiSelectFlags_SelectOnMask_ = 57344
     ImGuiMultiSelectFlags_CheckboxMode_ = 1048576
+
+    # snake_case aliases for the public spellings
+    none = 0
+    single_select = 1
+    no_select_all = 2
+    no_range_select = 4
+    no_auto_select = 8
+    no_auto_clear = 16
+    no_auto_clear_on_reselect = 32
+    box_select1d = 64
+    box_select2d = 128
+    box_select_no_scroll = 256
+    clear_on_escape = 512
+    clear_on_click_void = 1024
+    scope_window = 2048
+    scope_rect = 4096
+    select_on_auto = 8192
+    select_on_click_always = 16384
+    select_on_click_release = 32768
+    nav_wrap_x = 65536
+    no_select_on_right_click = 131072
+    select_on_mask_ = 57344
+    checkbox_mode_ = 1048576
 
 class ImGuiNavLayer(enum.IntEnum):
     ImGuiNavLayer_Main = 0
@@ -986,6 +1255,21 @@ class ImGuiPopupFlags_(enum.IntFlag):
     ImGuiPopupFlags_MouseButtonMask_ = 12
     ImGuiPopupFlags_InvalidMask_ = 3
 
+    # snake_case aliases for the public spellings
+    none = 0
+    mouse_button_left = 4
+    mouse_button_right = 8
+    mouse_button_middle = 12
+    no_reopen = 32
+    no_open_over_existing_popup = 128
+    no_open_over_items = 256
+    any_popup_id = 1024
+    any_popup_level = 2048
+    any_popup = 3072
+    mouse_button_shift_ = 2
+    mouse_button_mask_ = 12
+    invalid_mask_ = 3
+
 class ImGuiPopupPositionPolicy(enum.IntEnum):
     ImGuiPopupPositionPolicy_Default = 0
     ImGuiPopupPositionPolicy_ComboBox = 1
@@ -1022,6 +1306,16 @@ class ImGuiSelectableFlags_(enum.IntFlag):
     ImGuiSelectableFlags_Highlight = 32
     ImGuiSelectableFlags_SelectOnNav = 64
 
+    # snake_case aliases for the public spellings
+    none = 0
+    no_auto_close_popups = 1
+    span_all_columns = 2
+    allow_double_click = 4
+    disabled = 8
+    allow_overlap = 16
+    highlight = 32
+    select_on_nav = 64
+
 class ImGuiSelectionRequestType(enum.IntEnum):
     ImGuiSelectionRequestType_None = 0
     ImGuiSelectionRequestType_SetAll = 1
@@ -1049,6 +1343,19 @@ class ImGuiSliderFlags_(enum.IntFlag):
     ImGuiSliderFlags_ColorMarkers = 4096
     ImGuiSliderFlags_AlwaysClamp = 1536
     ImGuiSliderFlags_InvalidMask_ = 1879048207
+
+    # snake_case aliases for the public spellings
+    none = 0
+    logarithmic = 32
+    no_round_to_format = 64
+    no_input = 128
+    wrap_around = 256
+    clamp_on_input = 512
+    clamp_zero_range = 1024
+    no_speed_tweaks = 2048
+    color_markers = 4096
+    always_clamp = 1536
+    invalid_mask_ = 1879048207
 
 class ImGuiSortDirection(enum.IntEnum):
     ImGuiSortDirection_None = 0
@@ -1125,6 +1432,21 @@ class ImGuiTabBarFlags_(enum.IntFlag):
     ImGuiTabBarFlags_FittingPolicyMask_ = 896
     ImGuiTabBarFlags_FittingPolicyDefault_ = 128
 
+    # snake_case aliases for the public spellings
+    none = 0
+    reorderable = 1
+    auto_select_new_tabs = 2
+    tab_list_popup_button = 4
+    no_close_with_middle_mouse_button = 8
+    no_tab_list_scrolling_buttons = 16
+    no_tooltip = 32
+    draw_selected_overline = 64
+    fitting_policy_mixed = 128
+    fitting_policy_shrink = 256
+    fitting_policy_scroll = 512
+    fitting_policy_mask_ = 896
+    fitting_policy_default_ = 128
+
 class ImGuiTabItemFlagsPrivate_(enum.IntEnum):
     ImGuiTabItemFlags_SectionMask_ = 192
     ImGuiTabItemFlags_NoCloseButton = 1048576
@@ -1143,6 +1465,18 @@ class ImGuiTabItemFlags_(enum.IntFlag):
     ImGuiTabItemFlags_Leading = 64
     ImGuiTabItemFlags_Trailing = 128
     ImGuiTabItemFlags_NoAssumedClosure = 256
+
+    # snake_case aliases for the public spellings
+    none = 0
+    unsaved_document = 1
+    set_selected = 2
+    no_close_with_middle_mouse_button = 4
+    no_push_id = 8
+    no_tooltip = 16
+    no_reorder = 32
+    leading = 64
+    trailing = 128
+    no_assumed_closure = 256
 
 class ImGuiTableBgTarget_(enum.IntEnum):
     ImGuiTableBgTarget_None = 0
@@ -1179,6 +1513,36 @@ class ImGuiTableColumnFlags_(enum.IntFlag):
     ImGuiTableColumnFlags_IndentMask_ = 196608
     ImGuiTableColumnFlags_StatusMask_ = 251658240
     ImGuiTableColumnFlags_NoDirectResize_ = 1073741824
+
+    # snake_case aliases for the public spellings
+    none = 0
+    disabled = 1
+    default_hide = 2
+    default_sort = 4
+    width_stretch = 8
+    width_fixed = 16
+    no_resize = 32
+    no_reorder = 64
+    no_hide = 128
+    no_clip = 256
+    no_sort = 512
+    no_sort_ascending = 1024
+    no_sort_descending = 2048
+    no_header_label = 4096
+    no_header_width = 8192
+    prefer_sort_ascending = 16384
+    prefer_sort_descending = 32768
+    indent_enable = 65536
+    indent_disable = 131072
+    angled_header = 262144
+    is_enabled = 16777216
+    is_visible = 33554432
+    is_sorted = 67108864
+    is_hovered = 134217728
+    width_mask_ = 24
+    indent_mask_ = 196608
+    status_mask_ = 251658240
+    no_direct_resize_ = 1073741824
 
 class ImGuiTableFlags_(enum.IntFlag):
     ImGuiTableFlags_None = 0
@@ -1219,9 +1583,52 @@ class ImGuiTableFlags_(enum.IntFlag):
     ImGuiTableFlags_HighlightHoveredColumn = 268435456
     ImGuiTableFlags_SizingMask_ = 57344
 
+    # snake_case aliases for the public spellings
+    none = 0
+    resizable = 1
+    reorderable = 2
+    hideable = 4
+    sortable = 8
+    no_saved_settings = 16
+    context_menu_in_body = 32
+    row_bg = 64
+    borders_inner_h = 128
+    borders_outer_h = 256
+    borders_inner_v = 512
+    borders_outer_v = 1024
+    borders_h = 384
+    borders_v = 1536
+    borders_inner = 640
+    borders_outer = 1280
+    borders = 1920
+    no_borders_in_body = 2048
+    no_borders_in_body_until_resize = 4096
+    sizing_fixed_fit = 8192
+    sizing_fixed_same = 16384
+    sizing_stretch_prop = 24576
+    sizing_stretch_same = 32768
+    no_host_extend_x = 65536
+    no_host_extend_y = 131072
+    no_keep_columns_visible = 262144
+    precise_widths = 524288
+    no_clip = 1048576
+    pad_outer_x = 2097152
+    no_pad_outer_x = 4194304
+    no_pad_inner_x = 8388608
+    scroll_x = 16777216
+    scroll_y = 33554432
+    sort_multi = 67108864
+    sort_tristate = 134217728
+    highlight_hovered_column = 268435456
+    sizing_mask_ = 57344
+
 class ImGuiTableRowFlags_(enum.IntFlag):
     ImGuiTableRowFlags_None = 0
     ImGuiTableRowFlags_Headers = 1
+
+    # snake_case aliases for the public spellings
+    none = 0
+    headers = 1
 
 class ImGuiTextFlags_(enum.IntFlag):
     ImGuiTextFlags_None = 0
@@ -1262,6 +1669,30 @@ class ImGuiTreeNodeFlags_(enum.IntFlag):
     ImGuiTreeNodeFlags_DrawLinesFull = 524288
     ImGuiTreeNodeFlags_DrawLinesToNodes = 1048576
 
+    # snake_case aliases for the public spellings
+    none = 0
+    selected = 1
+    framed = 2
+    allow_overlap = 4
+    no_tree_push_on_open = 8
+    no_auto_open_on_log = 16
+    default_open = 32
+    open_on_double_click = 64
+    open_on_arrow = 128
+    leaf = 256
+    bullet = 512
+    frame_padding = 1024
+    span_avail_width = 2048
+    span_full_width = 4096
+    span_label_width = 8192
+    span_all_columns = 16384
+    label_span_all_columns = 32768
+    nav_left_jumps_to_parent = 131072
+    collapsing_header = 26
+    draw_lines_none = 262144
+    draw_lines_full = 524288
+    draw_lines_to_nodes = 1048576
+
 class ImGuiTypingSelectFlags_(enum.IntFlag):
     ImGuiTypingSelectFlags_None = 0
     ImGuiTypingSelectFlags_AllowBackspace = 1
@@ -1283,6 +1714,23 @@ class ImGuiViewportFlags_(enum.IntFlag):
     ImGuiViewportFlags_CanHostOtherWindows = 2048
     ImGuiViewportFlags_IsMinimized = 4096
     ImGuiViewportFlags_IsFocused = 8192
+
+    # snake_case aliases for the public spellings
+    none = 0
+    is_platform_window = 1
+    is_platform_monitor = 2
+    owned_by_app = 4
+    no_decoration = 8
+    no_task_bar_icon = 16
+    no_focus_on_appearing = 32
+    no_focus_on_click = 64
+    no_inputs = 128
+    no_renderer_clear = 256
+    no_auto_merge = 512
+    top_most = 1024
+    can_host_other_windows = 2048
+    is_minimized = 4096
+    is_focused = 8192
 
 class ImGuiWindowBgClickFlags_(enum.IntFlag):
     ImGuiWindowBgClickFlags_None = 0
@@ -1331,6 +1779,38 @@ class ImGuiWindowFlags_(enum.IntFlag):
     ImGuiWindowFlags_Popup = 67108864
     ImGuiWindowFlags_Modal = 134217728
     ImGuiWindowFlags_ChildMenu = 268435456
+
+    # snake_case aliases for the public spellings
+    none = 0
+    no_title_bar = 1
+    no_resize = 2
+    no_move = 4
+    no_scrollbar = 8
+    no_scroll_with_mouse = 16
+    no_collapse = 32
+    always_auto_resize = 64
+    no_background = 128
+    no_saved_settings = 256
+    no_mouse_inputs = 512
+    menu_bar = 1024
+    horizontal_scrollbar = 2048
+    no_focus_on_appearing = 4096
+    no_bring_to_front_on_focus = 8192
+    always_vertical_scrollbar = 16384
+    always_horizontal_scrollbar = 32768
+    no_nav_inputs = 65536
+    no_nav_focus = 131072
+    unsaved_document = 262144
+    no_docking = 524288
+    no_nav = 196608
+    no_decoration = 43
+    no_inputs = 197120
+    dock_node_host = 8388608
+    child_window = 16777216
+    tooltip = 33554432
+    popup = 67108864
+    modal = 134217728
+    child_menu = 268435456
 
 class ImGuiWindowRefreshFlags_(enum.IntFlag):
     ImGuiWindowRefreshFlags_None = 0
