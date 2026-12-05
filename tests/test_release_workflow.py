@@ -78,6 +78,7 @@ def test_release_workflow_covers_supported_platforms() -> None:
     assert "quay.io/pypa/manylinux2014_x86_64" in text
     assert "quay.io/pypa/manylinux2014_aarch64" in text
     assert "pull_request" in text
+    assert "macos-15" in text
     assert "tools/check_wheel_install.py" in text
     assert "pypa/gh-action-pypi-publish" in text
 
@@ -98,3 +99,6 @@ def test_cmake_pins_release_linkage() -> None:
     assert "GLFW_BUILD_WAYLAND OFF" in text
     assert "CMAKE_OSX_DEPLOYMENT_TARGET" in text
     assert '"11.0"' in text
+    assert "_GNU_SOURCE" in text
+    assert "GL_SILENCE_DEPRECATION" in text
+    assert "OpenGL_GL_PREFERENCE LEGACY" in text

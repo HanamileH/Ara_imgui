@@ -171,7 +171,7 @@ request.
 | Job | Runner | Output |
 | --- | --- | --- |
 | Windows x86_64 | `windows-latest` | `py3-none-win_amd64` |
-| macOS universal2 | `macos-14` (arm64) | `py3-none-macosx_11_0_universal2` |
+| macOS universal2 | `macos-15` (arm64) | `py3-none-macosx_11_0_universal2` |
 | Linux x86_64 | `ubuntu-latest` + `manylinux2014_x86_64` | `py3-none-manylinux_2_17_x86_64` |
 | Linux aarch64 | `ubuntu-24.04-arm` + `manylinux2014_aarch64` | `py3-none-manylinux_2_17_aarch64` |
 
@@ -179,10 +179,11 @@ The build jobs fetch the pinned `vendor/` sources, compile the native library,
 run `tools/build_wheel.py`, scan the resulting binary for unexpected runtime
 dependencies (`dumpbin`, `otool -L`, `readelf -d`) and upload the wheel. A
 separate matrix downloads each wheel and runs
-`tools/check_wheel_install.py` on a native runner: Windows and Linux also open
-a hidden window (under `xvfb-run` on Linux), while macOS checks that the
-universal dylib loads because hosted macOS runners have no reliable OpenGL
-display.
+`tools/check_wheel_install.py` on a native runner. Linux also opens a hidden
+window under `xvfb-run` with Mesa; Windows and macOS load the native library
+and check the version but skip the window because the hosted runners have no
+usable OpenGL driver/display. The windowed path can be checked locally with
+`--windowed`.
 
 Publishing uses PyPI trusted publishing, so no API token is stored in the
 repository. Configure a trusted publisher on PyPI with:

@@ -2,6 +2,13 @@ cmake_minimum_required(VERSION 3.24)
 
 project(ara_imgui_native LANGUAGES C CXX)
 
+# GLFW builds with -std=c99, which hides the POSIX declarations GLFW itself
+# needs on old glibc (CentOS 7 / manylinux2014): CLOCK_REALTIME, O_CLOEXEC.
+# GLFW's own _DEFAULT_SOURCE workaround is not sufficient on glibc 2.17.
+if(UNIX AND NOT APPLE)
+    add_compile_definitions(_GNU_SOURCE)
+endif()
+
 # The release wheel is tagged macosx_11_0_universal2. Pin the deployment
 # target for every target created below (including the vendored GLFW and its
 # Objective-C sources). Callers can still override it with
@@ -57,6 +64,13 @@ set(GLFW_BUILD_X11 ON CACHE BOOL "" FORCE)
 set(GLFW_BUILD_WAYLAND OFF CACHE BOOL "" FORCE)
 add_subdirectory("${ARA_VENDOR}/glfw" "${CMAKE_BINARY_DIR}/glfw" EXCLUDE_FROM_ALL)
 
+# manylinux whitelists the legacy libGL.so.1, not the GLVND libOpenGL.so.0.
+# CMake's CMP0072 defaults to GLVND, so ask for the legacy GL library
+# explicitly on Linux; otherwise a wheel built in the container cannot be
+# loaded on a stock Ubuntu runner.
+if(UNIX AND NOT APPLE)
+    set(OpenGL_GL_PREFERENCE LEGACY)
+endif()
 find_package(OpenGL REQUIRED)
 
 # ---------------------------------------------------------------------------
@@ -116,6 +130,13 @@ target_compile_definitions(ara_imgui PRIVATE
     IMGUI_DISABLE_OBSOLETE_FUNCTIONS=1
     IMGUI_USER_CONFIG="${CMAKE_CURRENT_SOURCE_DIR}/imconfig.h"
 )
+
+# macOS still ships OpenGL, but marks every entry point deprecated. The
+# OpenGL3 backend is intentional in v1, and shim.cpp is built with -Werror, so
+# silence the declarations Apple itself provides for this case.
+if(APPLE)
+    target_compile_definitions(ara_imgui PRIVATE GL_SILENCE_DEPRECATION)
+endif()
 
 set_target_properties(ara_imgui PROPERTIES
     PREFIX ""
