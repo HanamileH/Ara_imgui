@@ -171,7 +171,7 @@ request.
 | Job | Runner | Output |
 | --- | --- | --- |
 | Windows x86_64 | `windows-latest` | `py3-none-win_amd64` |
-| macOS universal2 | `macos-14` (arm64) | `py3-none-macosx_11_0_universal2` |
+| macOS universal2 | `macos-15` (arm64) | `py3-none-macosx_11_0_universal2` |
 | Linux x86_64 | `ubuntu-latest` + `manylinux2014_x86_64` | `py3-none-manylinux_2_17_x86_64` |
 | Linux aarch64 | `ubuntu-24.04-arm` + `manylinux2014_aarch64` | `py3-none-manylinux_2_17_aarch64` |
 

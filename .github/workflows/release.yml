@@ -74,7 +74,7 @@ jobs:
 
   macos:
     name: macOS universal2
-    runs-on: macos-14
+    runs-on: macos-15
     timeout-minutes: 60
     steps:
       - name: Check out
@@ -216,7 +216,7 @@ jobs:
             runner: windows-latest
             artifact: wheel-win_amd64
           - platform: macosx_11_0_universal2
-            runner: macos-14
+            runner: macos-15
             artifact: wheel-macosx_11_0_universal2
           - platform: manylinux_2_17_x86_64
             runner: ubuntu-latest

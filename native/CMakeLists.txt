@@ -2,6 +2,13 @@ cmake_minimum_required(VERSION 3.24)
 
 project(ara_imgui_native LANGUAGES C CXX)
 
+# GLFW builds with -std=c99, which hides the POSIX declarations GLFW itself
+# needs on old glibc (CentOS 7 / manylinux2014): CLOCK_REALTIME, O_CLOEXEC.
+# GLFW's own _DEFAULT_SOURCE workaround is not sufficient on glibc 2.17.
+if(UNIX AND NOT APPLE)
+    add_compile_definitions(_GNU_SOURCE)
+endif()
+
 # The release wheel is tagged macosx_11_0_universal2. Pin the deployment
 # target for every target created below (including the vendored GLFW and its
 # Objective-C sources). Callers can still override it with
