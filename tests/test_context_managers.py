@@ -5,8 +5,7 @@ verify that ``EndChild`` / ``EndTable`` / ``TreePop`` are called in a matching
 way -- a missed call trips an assertion on the following frame.
 """
 
-from imgui_bundle import imgui as raw_imgui
-
+from ara_imgui import _raw as raw_imgui
 from ara_imgui import imgui
 
 _context_ready = False
@@ -55,6 +54,15 @@ def test_child_context_manager_ends_child_on_every_frame():
             imgui.text("content")
 
     # A missing EndChild() would trip ImGui on the second frame.
+    _run_frame(body)
+    _run_frame(body)
+
+
+def test_child_context_manager_supports_plus_plus_labels():
+    def body():
+        with imgui.child("child++"):
+            imgui.text("content")
+
     _run_frame(body)
     _run_frame(body)
 
@@ -166,6 +174,17 @@ def test_tree_context_manager_balances_tree_stack():
                 imgui.text("content")
 
     # A misplaced or missing TreePop() would trip ImGui on the second frame.
+    _run_frame(body)
+    _run_frame(body)
+
+
+def test_tree_context_manager_supports_plus_plus_labels():
+    def body():
+        imgui.set_next_item_open(True)
+        with imgui.tree("node++") as node:
+            if node:
+                imgui.text("content")
+
     _run_frame(body)
     _run_frame(body)
 
