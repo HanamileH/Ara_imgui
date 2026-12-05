@@ -1,25 +1,21 @@
-"""Public spellings of the generated cimgui enum groups.
+"""Public flag enums with the ``imgui_bundle`` snake_case spellings.
 
-The generator keeps the C member names (``ImGuiWindowFlags_NoTitleBar``) and
-emits the ``imgui_bundle`` spellings (``WindowFlags_.no_title_bar``) as real
-members of the generated ``IntFlag`` classes. Keeping the aliases in the class
-body is what makes them visible to type checkers and IDE completion; this
-module only re-exports the classes under the public unabbreviated names.
+The generated ``_generated/enums.py`` module mirrors cimgui and keeps the
+original C member names (``ImGuiWindowFlags_NoTitleBar``). The public API uses
+only the snake_case spellings, so ``_generated/public_enums.py`` declares every
+public group with those members and this module re-exports the classes under
+the short names used by ``ara_imgui.flags``. ``flags.window`` and
+``imgui.WindowFlags_`` therefore refer to the same public class.
 
-``_public_enum`` still installs a missing alias at import time, so an older or
-hand-edited generated module keeps working, but the generated file already
-contains every alias.
+C member names remain available only in the low-level ``_generated.enums``
+module, not on the public classes.
 """
 
 from __future__ import annotations
 
 import re
-from enum import Enum
-from typing import TypeVar
 
-from ._generated import enums as _enums
-
-_E = TypeVar("_E", bound=Enum)
+from ._generated import public_enums as _public_enums
 
 __all__ = [
     "GROUPS",
@@ -63,20 +59,8 @@ def _snake_case(name: str) -> str:
     return name.lower()
 
 
-def _public_enum(enum_class: type[_E]) -> type[_E]:
-    """Return a generated enum class with snake_case member aliases."""
-    # Generated class names already end with ``_`` (``ImGuiWindowFlags_``),
-    # and so do their C member names.
-    prefix = enum_class.__name__
-    for member_name, member in enum_class.__members__.items():
-        short = member_name.removeprefix(prefix)
-        alias = _snake_case(short)
-        if alias and not hasattr(enum_class, alias):
-            setattr(enum_class, alias, member)
-    return enum_class
-
-
-#: Public group name -> generated enum class. ``flags`` exposes the same map.
+#: Public group name -> generated cimgui enum class. ``flags`` exposes the
+#: public classes from ``_generated.public_enums`` under these group names.
 GROUPS: dict[str, str] = {
     # Windows and containers
     "window": "ImGuiWindowFlags_",
@@ -115,40 +99,43 @@ GROUPS: dict[str, str] = {
     "font_atlas": "ImFontAtlasFlags_",
 }
 
-# Public names without the ``ImGui`` prefix, matching imgui_bundle's classes.
-WindowFlags_ = _public_enum(_enums.ImGuiWindowFlags_)
-ChildFlags_ = _public_enum(_enums.ImGuiChildFlags_)
-PopupFlags_ = _public_enum(_enums.ImGuiPopupFlags_)
-ButtonFlags_ = _public_enum(_enums.ImGuiButtonFlags_)
-ComboFlags_ = _public_enum(_enums.ImGuiComboFlags_)
-InputFlags_ = _public_enum(_enums.ImGuiInputFlags_)
-InputTextFlags_ = _public_enum(_enums.ImGuiInputTextFlags_)
-ItemFlags_ = _public_enum(_enums.ImGuiItemFlags_)
-ListClipperFlags_ = _public_enum(_enums.ImGuiListClipperFlags_)
-MultiSelectFlags_ = _public_enum(_enums.ImGuiMultiSelectFlags_)
-SelectableFlags_ = _public_enum(_enums.ImGuiSelectableFlags_)
-SliderFlags_ = _public_enum(_enums.ImGuiSliderFlags_)
-TreeNodeFlags_ = _public_enum(_enums.ImGuiTreeNodeFlags_)
-TableFlags_ = _public_enum(_enums.ImGuiTableFlags_)
-TableColumnFlags_ = _public_enum(_enums.ImGuiTableColumnFlags_)
-TableRowFlags_ = _public_enum(_enums.ImGuiTableRowFlags_)
-TabBarFlags_ = _public_enum(_enums.ImGuiTabBarFlags_)
-TabItemFlags_ = _public_enum(_enums.ImGuiTabItemFlags_)
-ConfigFlags_ = _public_enum(_enums.ImGuiConfigFlags_)
-FocusedFlags_ = _public_enum(_enums.ImGuiFocusedFlags_)
-HoveredFlags_ = _public_enum(_enums.ImGuiHoveredFlags_)
-DragDropFlags_ = _public_enum(_enums.ImGuiDragDropFlags_)
-ColorEditFlags_ = _public_enum(_enums.ImGuiColorEditFlags_)
-DockNodeFlags_ = _public_enum(_enums.ImGuiDockNodeFlags_)
-ViewportFlags_ = _public_enum(_enums.ImGuiViewportFlags_)
-BackendFlags_ = _public_enum(_enums.ImGuiBackendFlags_)
-ImDrawFlags_ = _public_enum(_enums.ImDrawFlags_)
-ImDrawListFlags_ = _public_enum(_enums.ImDrawListFlags_)
-FontFlags_ = _public_enum(_enums.ImFontFlags_)
-FontAtlasFlags_ = _public_enum(_enums.ImFontAtlasFlags_)
+# Public names without the ``ImGui`` prefix where applicable, matching
+# imgui_bundle's classes. The generated classes keep the C names (their
+# ``__name__`` is ``ImGuiWindowFlags_``), so type checkers and ``repr`` show the
+# familiar cimgui spelling.
+WindowFlags_ = _public_enums.ImGuiWindowFlags_
+ChildFlags_ = _public_enums.ImGuiChildFlags_
+PopupFlags_ = _public_enums.ImGuiPopupFlags_
+ButtonFlags_ = _public_enums.ImGuiButtonFlags_
+ComboFlags_ = _public_enums.ImGuiComboFlags_
+InputFlags_ = _public_enums.ImGuiInputFlags_
+InputTextFlags_ = _public_enums.ImGuiInputTextFlags_
+ItemFlags_ = _public_enums.ImGuiItemFlags_
+ListClipperFlags_ = _public_enums.ImGuiListClipperFlags_
+MultiSelectFlags_ = _public_enums.ImGuiMultiSelectFlags_
+SelectableFlags_ = _public_enums.ImGuiSelectableFlags_
+SliderFlags_ = _public_enums.ImGuiSliderFlags_
+TreeNodeFlags_ = _public_enums.ImGuiTreeNodeFlags_
+TableFlags_ = _public_enums.ImGuiTableFlags_
+TableColumnFlags_ = _public_enums.ImGuiTableColumnFlags_
+TableRowFlags_ = _public_enums.ImGuiTableRowFlags_
+TabBarFlags_ = _public_enums.ImGuiTabBarFlags_
+TabItemFlags_ = _public_enums.ImGuiTabItemFlags_
+ConfigFlags_ = _public_enums.ImGuiConfigFlags_
+FocusedFlags_ = _public_enums.ImGuiFocusedFlags_
+HoveredFlags_ = _public_enums.ImGuiHoveredFlags_
+DragDropFlags_ = _public_enums.ImGuiDragDropFlags_
+ColorEditFlags_ = _public_enums.ImGuiColorEditFlags_
+DockNodeFlags_ = _public_enums.ImGuiDockNodeFlags_
+ViewportFlags_ = _public_enums.ImGuiViewportFlags_
+BackendFlags_ = _public_enums.ImGuiBackendFlags_
+ImDrawFlags_ = _public_enums.ImDrawFlags_
+ImDrawListFlags_ = _public_enums.ImDrawListFlags_
+FontFlags_ = _public_enums.ImFontFlags_
+FontAtlasFlags_ = _public_enums.ImFontAtlasFlags_
 
-# ``_public_enum`` returns the generated class, whose ``__name__`` still has
-# the ``ImGui`` prefix. Keep the mapping explicit for callers that need both.
+# ``GROUP_CLASSES`` maps the public group names to the actual public classes
+# used by ``flags`` and ``_raw``.
 GROUP_CLASSES: dict[str, type] = {
-    name: getattr(_enums, class_name) for name, class_name in GROUPS.items()
+    name: getattr(_public_enums, class_name) for name, class_name in GROUPS.items()
 }

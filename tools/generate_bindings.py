@@ -15,10 +15,11 @@ Inputs (both come from ``vendor/cimgui`` and are pinned by
 
 Outputs, written into ``src/ara_imgui/_generated``:
 
-* ``enums.py`` -- one ``enum.IntFlag``/``enum.IntEnum`` per cimgui enum. The
-  flag groups listed in ``_enums.GROUPS`` also get the public snake_case
-  member aliases as real class members, so type checkers and IDEs complete
-  them (``flags.slider.logarithmic``);
+* ``enums.py`` -- one ``enum.IntFlag``/``enum.IntEnum`` per cimgui enum, with
+  the original C member names;
+* ``public_enums.py`` -- the flag groups listed in ``_enums.GROUPS`` with only
+  the public snake_case member names, so type checkers and IDEs complete
+  ``flags.slider.logarithmic`` without showing the C spelling;
 * ``structs.py`` -- one ``ctypes.Structure`` per ABI struct;
 * ``functions.py`` -- the C symbol -> ctypes signature table;
 * ``__init__.py`` -- package marker re-exporting the modules.
@@ -38,6 +39,7 @@ from __future__ import annotations
 import argparse
 import ast
 import json
+import keyword
 import re
 import sys
 from dataclasses import dataclass, field
@@ -692,11 +694,11 @@ def _build_function_lines(
             arg_names += ","
         defaults = repr(dict(sorted(function["defaults"].items())))
         lines.append(
-            f'    {function["name"]!r}: CFunction('
-            f'{function["name"]!r}, {function["cxx_name"]!r}, '
-            f'{function["namespace"]!r}, {function["stname"]!r}, '
-            f'{function["ret"]}, {function["ret_c"]!r}, '
-            f'({argtypes}), ({arg_names}), {defaults}),'
+            f"    {function['name']!r}: CFunction("
+            f"{function['name']!r}, {function['cxx_name']!r}, "
+            f"{function['namespace']!r}, {function['stname']!r}, "
+            f"{function['ret']}, {function['ret_c']!r}, "
+            f"({argtypes}), ({arg_names}), {defaults}),"
         )
 
     lines.append("}")
@@ -732,8 +734,7 @@ def _public_enum_classes(path: Path) -> set[str]:
         else:
             continue
         if not any(
-            isinstance(target, ast.Name) and target.id == "GROUPS"
-            for target in targets
+            isinstance(target, ast.Name) and target.id == "GROUPS" for target in targets
         ):
             continue
         groups = ast.literal_eval(node.value)
@@ -742,9 +743,7 @@ def _public_enum_classes(path: Path) -> set[str]:
 
 
 def _build_enum_lines(
-    enums: dict[str, list[dict]],
-    enum_types: dict[str, str],
-    public_enums: set[str],
+    enums: dict[str, list[dict]], enum_types: dict[str, str]
 ) -> list[str]:
     lines = [
         f'"""{_GENERATED_BANNER}',
@@ -775,28 +774,66 @@ def _build_enum_lines(
             if not isinstance(value, int):
                 raise TypeError(f"non-integer value for {member_name}")
             lines.append(f"    {member_name} = {value}")
-
-        # Flag groups used by the public API also carry the imgui_bundle-style
-        # snake_case spelling. Emitting the aliases as real class members (not
-        # runtime ``setattr``) is what lets type checkers and IDEs offer them.
-        if name in public_enums:
-            aliases: list[tuple[str, int]] = []
-            member_names = {member["name"] for member in members}
-            for member in members:
-                member_name = member["name"]
-                short = member_name.removeprefix(name)
-                alias = _snake_case(short)
-                if alias and alias not in member_names:
-                    aliases.append((alias, member["calc_value"]))
-            if aliases:
-                lines.append("")
-                lines.append("    # snake_case aliases for the public spellings")
-                for alias, value in aliases:
-                    lines.append(f"    {alias} = {value}")
-
         if name in enum_types:
             lines.append("")
             lines.append(f"    # underlying C type: {enum_types[name]}")
+
+    lines.append("")
+    return lines
+
+
+def _public_members(enum_name: str, members: list[dict]) -> list[tuple[str, int]]:
+    """Return ``(snake_case_name, value)`` pairs for one public flag group."""
+    aliases: list[tuple[str, int]] = []
+    seen: set[str] = set()
+    for member in members:
+        member_name = member["name"]
+        alias = _snake_case(member_name.removeprefix(enum_name))
+        if not alias.isidentifier() or keyword.iskeyword(alias):
+            raise ValueError(f"invalid public enum member name {alias!r}")
+        if alias in seen:
+            raise ValueError(f"duplicate public enum member {alias!r} in {enum_name}")
+        seen.add(alias)
+        aliases.append((alias, member["calc_value"]))
+    return aliases
+
+
+def _build_public_enum_lines(
+    enums: dict[str, list[dict]], public_enums: set[str]
+) -> list[str]:
+    """Emit the public snake_case flag classes used by ``ara_imgui.flags``.
+
+    These classes intentionally contain only the ``imgui_bundle`` spellings.
+    The C spellings stay in ``enums.py`` so IDE completion shows one naming
+    scheme per class.
+    """
+    lines = [
+        f'"""{_GENERATED_BANNER}',
+        "",
+        "Public snake_case flag enums used by ``ara_imgui.flags``.",
+        "",
+        "The C spellings live in ``ara_imgui._generated.enums`` and are not part",
+        "of the public classes.",
+        '"""',
+        "",
+        "import enum",
+        "",
+        "__all__ = [",
+    ]
+    for name in sorted(public_enums):
+        lines.append(f'    "{name}",')
+    lines.append("]")
+    lines.append("")
+
+    for name in sorted(public_enums):
+        lines.append("")
+        lines.append(f"class {name}(enum.IntFlag):")
+        members = enums[name]
+        if not members:
+            lines.append("    pass")
+            continue
+        for alias, value in _public_members(name, members):
+            lines.append(f"    {alias} = {value}")
 
     lines.append("")
     return lines
@@ -835,7 +872,8 @@ def _render(
     struct_lines, skipped_structs = _build_struct_lines(
         structs, aliases, callbacks, constants, enum_names
     )
-    enum_lines = _build_enum_lines(enums, enum_types, public_enums)
+    enum_lines = _build_enum_lines(enums, enum_types)
+    public_enum_lines = _build_public_enum_lines(enums, public_enums)
     function_lines, _skipped_functions = _build_function_lines(
         definitions, structs, skipped_structs, aliases, callbacks, enum_names
     )
@@ -846,9 +884,9 @@ def _render(
         "Low-level ctypes definitions for the native cimgui ABI.",
         '"""',
         "",
-        "from . import enums, functions, structs",
+        "from . import enums, functions, public_enums, structs",
         "",
-        '__all__ = ["enums", "functions", "structs"]',
+        '__all__ = ["enums", "functions", "public_enums", "structs"]',
         "",
     ]
 
@@ -856,6 +894,7 @@ def _render(
         "__init__.py": "\n".join(init_lines),
         "enums.py": "\n".join(enum_lines),
         "functions.py": "\n".join(function_lines),
+        "public_enums.py": "\n".join(public_enum_lines),
         "structs.py": "\n".join(struct_lines),
     }
 
@@ -936,9 +975,7 @@ def main(argv: list[str] | None = None) -> int:
     if not args.enums_module.is_file():
         raise SystemExit(f"Missing public enum module {args.enums_module}.")
 
-    contents = _render(
-        args.header, args.json, args.definitions, args.enums_module
-    )
+    contents = _render(args.header, args.json, args.definitions, args.enums_module)
     if args.check:
         return _check(args.output, contents)
 

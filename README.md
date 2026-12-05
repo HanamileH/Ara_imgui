@@ -186,9 +186,10 @@ Available groups: `backend`, `button`, `child`, `color_edit`, `combo`,
 `table`, `table_column`, `table_row`, `tree_node`, `viewport`, `window`.
 
 Each group has the same values as the corresponding `*Flags_` enum in Dear
-ImGui, and the original spellings (`imgui.InputTextFlags_`) also continue to
-work.
-You can still import flags from `imgui` if you wish.
+ImGui. The public classes expose only the snake_case spellings: the C names
+(`ImGuiWindowFlags_NoTitleBar`) live in the low-level
+`ara_imgui._generated.enums` module and are not members of the public classes.
+`imgui.WindowFlags_` refers to the same public class as `flags.window`.
 
 The group members are declared directly on the enum classes, so editors and
 type checkers complete a whole group: after typing `flags.slider.`, VS Code

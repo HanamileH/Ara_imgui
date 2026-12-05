@@ -1,6 +1,6 @@
 """Contract tests for the grouped flag enums in ``ara_imgui.flags``.
 
-The groups must be backed by the generated cimgui enums and expose the
+The groups must be backed by the generated cimgui enums and expose only the
 ``imgui_bundle``-style snake_case member names, without importing
 ``imgui_bundle`` at runtime.
 """
@@ -13,7 +13,7 @@ from pathlib import Path
 import pytest
 
 from ara_imgui import _enums, flags
-from ara_imgui._generated import enums
+from ara_imgui._generated import enums, public_enums
 
 GROUPS = {
     "backend": "ImGuiBackendFlags_",
@@ -58,9 +58,9 @@ def test_all_thirty_groups_are_exposed():
     assert len(GROUPS) == 30
 
 
-def test_groups_map_to_generated_enums():
+def test_groups_map_to_public_enums():
     for group, enum_name in GROUPS.items():
-        expected = getattr(enums, enum_name)
+        expected = getattr(public_enums, enum_name)
         assert getattr(flags, group) is expected
         assert _enums.GROUP_CLASSES[group] is expected
 
@@ -73,26 +73,24 @@ def test_every_group_is_an_enum_class():
         assert hasattr(group_enum, "__members__")
 
 
-def test_every_member_has_the_snake_case_alias():
+def test_every_c_member_has_a_snake_case_twin():
     for group, enum_name in GROUPS.items():
-        group_enum = getattr(flags, group)
-        for member_name, member in group_enum.__members__.items():
-            # ``__members__`` also contains the snake_case aliases themselves.
-            if not member_name.startswith(enum_name):
-                continue
-            short = member_name[len(enum_name) :]
-            alias = _enums._snake_case(short)
-            assert hasattr(group_enum, alias), (group, member_name, alias)
-            assert getattr(group_enum, alias) is member
+        c_enum = getattr(enums, enum_name)
+        public_enum = getattr(flags, group)
+        assert len(public_enum.__members__) == len(c_enum.__members__)
+        for member_name, member in c_enum.__members__.items():
+            alias = _enums._snake_case(member_name.removeprefix(enum_name))
+            assert hasattr(public_enum, alias), (group, member_name, alias)
+            assert int(getattr(public_enum, alias)) == int(member)
 
 
-def test_generated_source_declares_the_snake_case_aliases():
-    """The aliases must be real class members, not runtime ``setattr``.
+def test_public_enum_source_declares_only_snake_case_members():
+    """IDE completion only sees class-body names, so the public source matters.
 
-    Type checkers and IDE completion only see names declared in the class body,
-    so every public alias has to be present in ``_generated/enums.py``.
+    The public classes must be declared in ``_generated/public_enums.py`` with
+    snake_case members only; the C spellings stay in ``_generated/enums.py``.
     """
-    tree = ast.parse(Path(enums.__file__).read_text(encoding="utf-8"))
+    tree = ast.parse(Path(public_enums.__file__).read_text(encoding="utf-8"))
     declarations: dict[str, set[str]] = {}
     for node in tree.body:
         if not isinstance(node, ast.ClassDef):
@@ -107,19 +105,34 @@ def test_generated_source_declares_the_snake_case_aliases():
                 )
         declarations[node.name] = names
 
+    assert set(declarations) == set(GROUPS.values())
     for group, enum_name in GROUPS.items():
         declared = declarations[enum_name]
-        group_enum = getattr(flags, group)
-        for member_name in group_enum.__members__:
-            if not member_name.startswith(enum_name):
-                continue
+        c_enum = getattr(enums, enum_name)
+        for name in declared:
+            assert name == name.lower(), (group, name)
+        for member_name in c_enum.__members__:
             alias = _enums._snake_case(member_name.removeprefix(enum_name))
             assert alias in declared, (group, member_name, alias)
 
 
-def test_c_member_names_are_still_available():
-    assert flags.input_text.ImGuiInputTextFlags_Password is flags.input_text.password
-    assert flags.window.ImGuiWindowFlags_NoTitleBar is flags.window.no_title_bar
+def test_c_member_names_live_only_in_the_c_mirror():
+    assert int(enums.ImGuiInputTextFlags_.ImGuiInputTextFlags_Password) == int(
+        flags.input_text.password
+    )
+    assert int(enums.ImGuiWindowFlags_.ImGuiWindowFlags_NoTitleBar) == int(
+        flags.window.no_title_bar
+    )
+    assert not hasattr(flags.input_text, "ImGuiInputTextFlags_Password")
+    assert not hasattr(flags.window, "ImGuiWindowFlags_NoTitleBar")
+
+
+def test_imgui_reexports_the_same_public_enum_classes():
+    from ara_imgui import imgui
+
+    assert imgui.WindowFlags_ is flags.window
+    assert imgui.SliderFlags_ is flags.slider
+    assert imgui.InputTextFlags_ is flags.input_text
 
 
 def test_flag_values_can_be_combined():

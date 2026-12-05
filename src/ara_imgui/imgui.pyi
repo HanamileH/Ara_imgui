@@ -17,6 +17,39 @@
 from types import ModuleType, TracebackType
 from typing import Any, TypeAlias, overload
 
+# Flag groups re-exported by ``ara_imgui.imgui``. These are the public
+# snake_case classes (``imgui.WindowFlags_.no_title_bar``), not the low-level C
+# mirror from ``ara_imgui._generated.enums``.
+from ._enums import BackendFlags_ as BackendFlags_
+from ._enums import ButtonFlags_ as ButtonFlags_
+from ._enums import ChildFlags_ as ChildFlags_
+from ._enums import ColorEditFlags_ as ColorEditFlags_
+from ._enums import ComboFlags_ as ComboFlags_
+from ._enums import ConfigFlags_ as ConfigFlags_
+from ._enums import DockNodeFlags_ as DockNodeFlags_
+from ._enums import DragDropFlags_ as DragDropFlags_
+from ._enums import FocusedFlags_ as FocusedFlags_
+from ._enums import FontAtlasFlags_ as FontAtlasFlags_
+from ._enums import FontFlags_ as FontFlags_
+from ._enums import HoveredFlags_ as HoveredFlags_
+from ._enums import ImDrawFlags_ as ImDrawFlags_
+from ._enums import ImDrawListFlags_ as ImDrawListFlags_
+from ._enums import InputFlags_ as InputFlags_
+from ._enums import InputTextFlags_ as InputTextFlags_
+from ._enums import ItemFlags_ as ItemFlags_
+from ._enums import ListClipperFlags_ as ListClipperFlags_
+from ._enums import MultiSelectFlags_ as MultiSelectFlags_
+from ._enums import PopupFlags_ as PopupFlags_
+from ._enums import SelectableFlags_ as SelectableFlags_
+from ._enums import SliderFlags_ as SliderFlags_
+from ._enums import TabBarFlags_ as TabBarFlags_
+from ._enums import TabItemFlags_ as TabItemFlags_
+from ._enums import TableColumnFlags_ as TableColumnFlags_
+from ._enums import TableFlags_ as TableFlags_
+from ._enums import TableRowFlags_ as TableRowFlags_
+from ._enums import TreeNodeFlags_ as TreeNodeFlags_
+from ._enums import ViewportFlags_ as ViewportFlags_
+from ._enums import WindowFlags_ as WindowFlags_
 from ._raw import ImVec2, ImVec4
 
 # Flag enums are int-compatible values; their classes live in ``_raw``
