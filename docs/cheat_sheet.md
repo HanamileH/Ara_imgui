@@ -1,6 +1,6 @@
 # Widget cheat sheet
 
-Every widget documented by Ara_imgui is listed below. Follow the links
+Every widget documented by Ara_imgui 3.0.0 is listed below. Follow the links
 for complete signatures, parameters, return values, and examples.
 
 New to the library? Start with [Core concepts](concepts.md), especially
@@ -12,11 +12,6 @@ New to the library? Start with [Core concepts](concepts.md), especially
 | Widget | Description |
 |--------|-------------|
 | [Text](widgets/text.md) | Draws plain, non-interactive text. |
-| [Text colored](widgets/text_colored.md) | Draws text with an explicit color. |
-| [Text disabled](widgets/text_disabled.md) | Draws dimmed text for unavailable options. |
-| [Text wrapped](widgets/text_wrapped.md) | Draws text that wraps at the edge of the window. |
-| [Text link](widgets/text_link.md) | Draws clickable text that looks like a link. |
-| [Text link open url](widgets/text_link_open_url.md) | Draws a link that opens a URL when clicked. |
 | [Separator](widgets/separator.md) | Draws a horizontal separator line. |
 
 ## Buttons and selection
@@ -72,3 +67,8 @@ New to the library? Start with [Core concepts](concepts.md), especially
 
 - [Core concepts](concepts.md)
 - [Widget overview](widgets/index.md)
+- [Flag reference](flags/index.md) — one page per flag group
+- [Native backend](native_backend.md) — `imgui.raw`, headless use, and the
+  bundled Dear ImGui version
+- [What's new in 3.0](whats_new_3_0.md) — migration and breaking changes
+- [Building from source](building.md) — native library and wheels

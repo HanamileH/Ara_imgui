@@ -1,20 +1,17 @@
 # Widget overview
 
-Ara_imgui wraps a focused set of Dear ImGui widgets and passes the rest
-through unchanged. Use this page as a map of the widget documentation.
+Ara_imgui wraps a focused, documented subset of Dear ImGui. Since version 3.0
+that subset is provided by the bundled native backend, and symbols outside it
+are not available. Use this page as a map of the widget documentation.
 
-If you are new to the library, read [Core concepts](../concepts.md) first.
+If you are new to the library, read [Core concepts](../concepts.md) first. For
+the low-level `imgui.raw` API, see [Native backend](../native_backend.md).
 
 ## Text
 
 | Widget | Description |
 |--------|-------------|
 | [Text](text.md) | Draws plain, non-interactive text. |
-| [Text colored](text_colored.md) | Draws text with an explicit color. |
-| [Text disabled](text_disabled.md) | Draws dimmed text for unavailable options. |
-| [Text wrapped](text_wrapped.md) | Draws text that wraps at the edge of the window. |
-| [Text link](text_link.md) | Draws clickable text that looks like a link. |
-| [Text link open url](text_link_open_url.md) | Draws a link that opens a URL when clicked. |
 | [Separator](separator.md) | Draws a horizontal separator line. |
 
 ## Buttons and selection
@@ -70,3 +67,4 @@ If you are new to the library, read [Core concepts](../concepts.md) first.
 
 - [Core concepts](../concepts.md)
 - [Cheat sheet](../cheat_sheet.md)
+- [Flag reference](../flags/index.md) — one page per flag group

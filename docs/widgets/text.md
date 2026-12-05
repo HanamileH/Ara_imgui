@@ -38,9 +38,10 @@ def gui():
 app.run(gui)
 ```
 
-`imgui.text` only displays text. To make it clickable, use
-[imgui.text_link](text_link.md). To change its color, use
-[imgui.text_colored](text_colored.md).
+`imgui.text` is the text-drawing helper in the Ara_imgui 3.0 subset. The
+`text_colored`, `text_disabled`, `text_wrapped`, `text_link`, and
+`text_link_open_url` conveniences from the 2.x / `imgui_bundle` API are not
+provided by this subset. Use the plain text widget for read-only content.
 
 ## See also
 

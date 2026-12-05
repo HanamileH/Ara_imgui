@@ -42,7 +42,8 @@ pressed = imgui.arrow_button(str_id, dir)
 - **size** – (ImVec2Like) Button size. Use `imgui.ImVec2(width, height)`; omit it to use the default size.
 - **str_id** – (str) ID used for an invisible or arrow button.
 - **flags** – (int) Optional button flags. See [Flags](../concepts.md#flags).
-- **dir** – (Dir) Arrow direction, for example `imgui.Dir_.left` or `imgui.Dir_.right`.
+- **dir** – (int) Arrow direction using the Dear ImGui `ImGuiDir` value:
+  `0` left, `1` right, `2` up, `3` down.
 
 ## Return
 
@@ -65,7 +66,7 @@ def gui():
     if imgui.small_button("Small"):
         print("Small button clicked!")
 
-    if imgui.arrow_button("##right", imgui.Dir_.right):
+    if imgui.arrow_button("##right", 1):  # 1 = ImGuiDir_Right
         print("Right arrow clicked!")
 
 app.run(gui)

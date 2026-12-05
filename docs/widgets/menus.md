@@ -73,9 +73,9 @@ def gui():
 app.run(gui)
 ```
 
-`begin_menu_bar()` is not wrapped by Ara_imgui, but it is available unchanged
-from `imgui_bundle` and is used exactly like in the example. The same applies to
-`end_menu_bar()`.
+`begin_menu_bar()` and `end_menu_bar()` are provided directly by the native
+backend and are used exactly like in the example above. No `imgui_bundle`
+installation is required.
 
 ## See also
 

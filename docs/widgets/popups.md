@@ -61,15 +61,14 @@ def gui():
 
     if imgui.begin_popup("my_popup"):
         imgui.text("This is a popup.")
-        if imgui.button("Close"):
-            imgui.close_current_popup()
         imgui.end_popup()
 
 app.run(gui)
 ```
 
-Use `imgui.close_current_popup()` to close a popup from inside it. The modal
-example below also shows the returned `p_open` state:
+A regular popup closes when the user clicks outside it or presses Escape.
+`imgui.end_popup()` only ends the popup content for the frame. The modal example
+below closes through the returned `p_open` state:
 
 ```python
 show_modal = True
@@ -84,9 +83,10 @@ def gui():
             imgui.text("Are you sure?")
             if imgui.button("OK"):
                 show_modal = False
-                imgui.close_current_popup()
             imgui.end_popup()
 ```
+
+Setting `p_open` to `False` closes the modal dialog.
 
 ## See also
 

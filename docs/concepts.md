@@ -26,11 +26,16 @@ objects: each call creates the corresponding widget for that frame. This is why
 the order of calls matters, and why widgets that need a value return it back to
 you.
 
+Since version 3.0, all of this is executed by the bundled native backend. The
+runtime has no Python dependencies; see [Native backend](native_backend.md) for
+the architecture and the low-level `imgui.raw` API.
+
 ## Text
 
-`imgui.text("Hello")` draws a read-only string. There are variants for colored
-text, dimmed text, wrapped text, and clickable links; see the
-[text widgets](widgets/text.md).
+`imgui.text("Hello")` draws a read-only string in the current window or child
+region. It is the text helper in the documented 3.0 subset; the
+`text_colored`, `text_disabled`, `text_wrapped`, and link conveniences from the
+2.x / `imgui_bundle` API are not included.
 
 Text has no ID and no state. Use it for labels, instructions, and display-only
 values.
@@ -161,7 +166,8 @@ app.run(gui)
 ```
 
 Combine flags with the bitwise OR operator `|`. The default is `0`, meaning no
-special behavior.
+special behavior. The [flag reference](flags/index.md) has one page per group
+with every member and its value.
 
 ## Context managers
 
@@ -198,8 +204,28 @@ Some widgets return several values:
 
 The documentation for each widget lists the exact return type.
 
+## The native backend and `imgui.raw`
+
+The public `imgui` module is the API you should normally use: it implements the
+value memory, `++` counters, and context managers described on this page. It is
+built on top of a bundled native Dear ImGui library.
+
+The low-level module is available as `imgui.raw`. It returns raw Dear ImGui
+results, for example `(changed, value)` from `input_text`:
+
+```python
+changed, name = imgui.raw.input_text("Name", name)
+```
+
+`imgui.raw` also works without a window, which is useful for tests and tooling.
+It intentionally covers the documented subset of Dear ImGui; advanced modules
+such as ImPlot or ImGuizmo are not included. See
+[Native backend](native_backend.md) for details.
+
 ## Where to go next
 
+- [What's new in 3.0](whats_new_3_0.md) — backend changes and migration
+- [Native backend](native_backend.md) — architecture, `imgui.raw`, headless use
 - [Cheat sheet](cheat_sheet.md) — every widget on one page
 - [Widget overview](widgets/index.md) — the same catalog with short descriptions
 - [Labels and IDs](widgets/labels_and_ids.md) — explicit IDs and `++` counters

@@ -2,20 +2,24 @@ site_name: Ara Imgui documentation
 site_url: https://hanamileh.github.io/ara_imgui/
 theme:
   name: material
+markdown_extensions:
+  - admonition
+  - pymdownx.highlight
+  - pymdownx.superfences
 nav:
   - Main: index.md
+  - What's new in 3.0: whats_new_3_0.md
   - Core concepts: concepts.md
   - Cheat sheet: cheat_sheet.md
+  - Native backend: native_backend.md
+  - Building from source: building.md
   - Widgets:
       - Overview: widgets/index.md
       - Text:
           - Text: widgets/text.md
-          - Text colored: widgets/text_colored.md
-          - Text disabled: widgets/text_disabled.md
-          - Text wrapped: widgets/text_wrapped.md
-          - Text link: widgets/text_link.md
-          - Text link open url: widgets/text_link_open_url.md
-          - Separator: widgets/separator.md
+          - Input text: widgets/input_text.md
+          - Input text multiline: widgets/input_text_multiline.md
+          - Input text with hint: widgets/input_text_with_hint.md
       - Buttons and selection:
           - Buttons: widgets/button.md
           - Radio button: widgets/radio_button.md
@@ -38,6 +42,7 @@ nav:
           - Color edit: widgets/color_edit.md
           - Color picker: widgets/color_picker.md
       - Trees and containers:
+          - Separator: widgets/separator.md
           - Trees: widgets/tree.md
           - Child window: widgets/child.md
           - Tables: widgets/table.md
@@ -49,3 +54,40 @@ nav:
           - Labels and IDs: widgets/labels_and_ids.md
           - is_item_changed: widgets/is_item_changed.md
           - set_item_value: widgets/set_item_value.md
+  - Flags:
+      - Overview: flags/index.md
+      - Windows and containers:
+          - Window: flags/window.md
+          - Child: flags/child.md
+          - Popup: flags/popup.md
+          - Dock node: flags/dock_node.md
+      - Widgets:
+          - Button: flags/button.md
+          - Combo: flags/combo.md
+          - Input: flags/input.md
+          - Input text: flags/input_text.md
+          - Item: flags/item.md
+          - List clipper: flags/list_clipper.md
+          - Multi-select: flags/multi_select.md
+          - Selectable: flags/selectable.md
+          - Slider: flags/slider.md
+          - Tree node: flags/tree_node.md
+          - Color edit: flags/color_edit.md
+      - Tables and tabs:
+          - Table: flags/table.md
+          - Table column: flags/table_column.md
+          - Table row: flags/table_row.md
+          - Tab bar: flags/tab_bar.md
+          - Tab item: flags/tab_item.md
+      - Interaction and state:
+          - Config: flags/config.md
+          - Backend: flags/backend.md
+          - Focused: flags/focused.md
+          - Hovered: flags/hovered.md
+          - Drag drop: flags/drag_drop.md
+          - Viewport: flags/viewport.md
+      - Drawing and fonts:
+          - Draw: flags/draw.md
+          - Draw list: flags/draw_list.md
+          - Font: flags/font.md
+          - Font atlas: flags/font_atlas.md

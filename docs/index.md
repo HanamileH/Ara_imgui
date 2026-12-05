@@ -1,23 +1,36 @@
 # Ara_imgui
 
-**Ara_imgui** is a lightweight and easy-to-use wrapper around
-[Dear ImGui](https://github.com/ocornut/imgui) and
-[ImGui Bundle](https://github.com/pthom/imgui_bundle). It provides a compact
-Python API for building desktop tools: windows, buttons, text fields, sliders,
-tables, trees, popups, and more.
+**Ara_imgui** is a compact, Python-first wrapper around
+[Dear ImGui](https://github.com/ocornut/imgui). It provides a small, convenient
+API for building desktop tools: windows, buttons, text fields, sliders, tables,
+trees, popups, and more.
+
+Version **3.0.0** ships a self-contained native backend. The wheel bundles
+Dear ImGui 1.92.9 (docking), the cimgui C API, GLFW 3.4, and the OpenGL3
+backend, so the runtime has **no Python dependencies** and does not need
+`imgui_bundle`, `hello_imgui`, or `glfw`.
 
 You do not need prior Dear ImGui experience. The documentation explains each
 widget, its parameters, and complete runnable examples.
+
+!!! note "Upgrading from 2.x"
+    This documentation describes Ara_imgui 3.0.0. Start with
+    [What's new in 3.0](whats_new_3_0.md) if you are migrating an existing
+    application. The documented API is preserved, but `imgui.raw` and the
+    packaging model changed.
 
 ## Features
 
 - Start an application with a single `App.run()` call
 - Value widgets return their new value directly
-- Value widgets can remember their previous value when it is omitted
+- Value widgets can remember their previous value when the value is omitted
 - Explicit IDs, plus a convenient `++` counter for repeated widgets
 - Context managers for child windows, tables, and tree nodes
 - Named flag groups for input, sliders, tables, and other widgets
-- Themes and custom fonts
+- 17 built-in themes and custom TTF fonts with DPI-aware sizing
+- A bundled, dependency-free native backend
+- A low-level `imgui.raw` API that also works **without a window**, for tests
+  and tooling
 
 ## Installation
 
@@ -25,7 +38,32 @@ widget, its parameters, and complete runnable examples.
 pip install ara_imgui
 ```
 
-> ⚠️ Python 3.7+ and OpenGL support are required.
+Wheels contain the prebuilt native library, so installing does not need a
+compiler, CMake, or network access:
+
+| Component | Requirement |
+| --- | --- |
+| Python | 3.10 – 3.14 |
+| Windows | 10+ x86_64 (`win_amd64`) |
+| macOS | 11+ universal2 (`macosx_11_0_universal2`) |
+| Linux | x86_64 and aarch64, glibc 2.17+ (`manylinux_2_17`) |
+| Graphics | OpenGL 3.3 core (macOS: 3.2 core); a working GPU driver |
+| Linux display | The usual X11/Wayland client libraries required by GLFW |
+
+Not supported in v1: Python below 3.10, 32-bit systems, mobile platforms,
+WebAssembly, PyPy, and musllinux. On Linux without a display server, run
+examples under `xvfb-run`.
+
+Verify that the bundled native backend loads and check the Dear ImGui version:
+
+```bash
+python -c "from ara_imgui import imgui; print(imgui.get_version())"
+# 1.92.9
+```
+
+The library is loaded lazily on the first native call, so importing the package
+succeeds even if the binary is missing. To build the library yourself, see
+[Building from source](building.md).
 
 ## Quick start
 
@@ -46,12 +84,27 @@ app.run(gui)
 the interface for that frame; see [Core concepts](concepts.md) for the mental
 model.
 
+`App.run(render=None, update=None, terminate=None)` accepts three optional
+callbacks:
+
+- `render` draws the interface every frame inside a full-size, non-movable main
+  window;
+- `update` runs before `render` on every frame;
+- `terminate` runs once after the window loop ends.
+
 ## Learn the basics
 
+- [What's new in 3.0](whats_new_3_0.md) — the new backend, breaking changes,
+  and migration steps
 - [Core concepts](concepts.md) — frame loop, labels and IDs, values, vectors,
   flags, and context managers
+- [Native backend](native_backend.md) — architecture, `imgui.raw`, and headless
+  use
 - [Widget overview](widgets/index.md) — every widget grouped by category
+- [Flag reference](flags/index.md) — one page per flag group, with all members
 - [Cheat sheet](cheat_sheet.md) — a one-page lookup table
+- [Building from source](building.md) — native library, wheels, and release
+  checks
 
 ## Value widgets
 
@@ -147,8 +200,19 @@ Available groups: `backend`, `button`, `child`, `color_edit`, `combo`,
 `font_atlas`, `hovered`, `input`, `input_text`, `item`, `list_clipper`,
 `multi_select`, `popup`, `selectable`, `slider`, `tab_bar`, `tab_item`,
 `table`, `table_column`, `table_row`, `tree_node`, `viewport`, `window`.
+See the [flag reference](flags/index.md) for one page per group, including the
+full member tables and examples.
 
-The original `imgui.InputTextFlags_` names also work.
+The public classes expose only the snake_case spellings. The C names
+(`ImGuiInputTextFlags_CharsNoBlank`) live in the low-level
+`ara_imgui._generated.enums` module and are not members of the public classes.
+`imgui.WindowFlags_` refers to the same public class as `flags.window`, so both
+of these work:
+
+```python
+imgui.WindowFlags_.no_decoration
+flags.window.no_decoration
+```
 
 ## Context managers
 
@@ -206,8 +270,41 @@ Available themes:
 - `so_dark_accent_blue`, `so_dark_accent_yellow`, `so_dark_accent_red`
 - `black_is_black`, `white_is_white`
 
-The names match ImGui Bundle's theme names. `themes.dark`, for example, uses
-`hello_imgui.ImGuiTheme_.imgui_colors_dark` internally.
+The public theme names match the `hello_imgui` theme names for compatibility,
+and the palettes are ported into `ara_imgui.theme`. `themes.dark`, for example,
+is the palette formerly known as `hello_imgui.ImGuiTheme_.imgui_colors_dark`.
+The runtime never imports `hello_imgui` or `imgui_bundle`.
+
+`App.load_font()` without arguments keeps the configured font or falls back to
+the platform's default UI font. `App.load_default_font()` restores the built-in
+Dear ImGui pixel font, which always renders at its native 13 px size.
+
+## Native backend and headless use
+
+Since 3.0, the public `imgui` module is a thin Python layer over the bundled
+native ctypes backend. The low-level API is available as `imgui.raw`:
+
+```python
+from ara_imgui import App, imgui
+
+app = App("Widget example")
+
+name = "Michail"
+
+def gui():
+    global name
+
+    changed, name = imgui.raw.input_text("Name", name)
+    if changed:
+        print(f"Name changed to {name}")
+
+app.run(gui)
+```
+
+`imgui.raw` returns raw Dear ImGui results, such as `(changed, value)` tuples.
+It intentionally covers the documented subset of Dear ImGui, not every symbol
+from `imgui_bundle`. See [Native backend](native_backend.md) for the
+architecture, headless example, and supported environment variables.
 
 ## Examples
 
@@ -222,10 +319,20 @@ The repository contains ready-to-run examples:
 
 ## Dependencies
 
-- Python 3.7+
-- OpenGL support
-- ImGui Bundle (installed automatically with `pip install ara_imgui`)
+- Python 3.10 – 3.14
+- No Python runtime dependencies
+- OpenGL 3.3 core (macOS: 3.2 core) and a working GPU driver
+- CMake and a C++17 compiler only when building the native library from source
+
+`imgui_bundle` and `hello_imgui` are no longer installed or imported by
+`ara_imgui`. They remain optional development dependencies for the differential
+tests only.
 
 ## License
 
 MIT License. Free to use and modify.
+
+Bundled third-party components keep their own licenses: Dear ImGui and cimgui
+are MIT, GLFW is Zlib. See the
+[LICENSES folder](https://github.com/HanamileH/Ara_imgui/tree/main/LICENSES)
+for the full texts.
