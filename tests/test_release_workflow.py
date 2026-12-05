@@ -77,6 +77,7 @@ def test_release_workflow_covers_supported_platforms() -> None:
         assert platform in text
     assert "quay.io/pypa/manylinux2014_x86_64" in text
     assert "quay.io/pypa/manylinux2014_aarch64" in text
+    assert "pull_request" in text
     assert "tools/check_wheel_install.py" in text
     assert "pypa/gh-action-pypi-publish" in text
 

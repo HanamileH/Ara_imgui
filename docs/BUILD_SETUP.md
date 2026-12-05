@@ -163,7 +163,10 @@ a supported installation path.
 
 [`.github/workflows/release.yml`](../.github/workflows/release.yml) builds and
 verifies the four supported wheels. Pushing a tag matching `v*` publishes them
-to PyPI; `workflow_dispatch` builds and tests the wheels without publishing.
+to PyPI; a pull request to `main` or `workflow_dispatch` builds and tests the
+wheels without publishing. The manual trigger appears only after the workflow
+file is on `main`, so the first validation normally runs from the release pull
+request.
 
 | Job | Runner | Output |
 | --- | --- | --- |
